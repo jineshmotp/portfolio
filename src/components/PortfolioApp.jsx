@@ -1,0 +1,232 @@
+import { useEffect, useRef, useState } from 'react'
+import Icon from './Icon.jsx'
+import { AppLink } from './Launch.jsx'
+import Launcher from './Launcher.jsx'
+import FaceMeasure from './FaceMeasure.jsx'
+import CountUp from './reactbits/CountUp.jsx'
+import SpotlightCard from './reactbits/SpotlightCard.jsx'
+import { featured, projects } from '../data/projects.js'
+import { profile, work, skills, study, about, delivered, highlights, training, services, interests } from '../data/profile.js'
+import { at } from '../data/site.js'
+import { gsap, useGSAP, MOTION_OK, reduced } from '../lib.js'
+import react from '../icons/react.svg'
+import typescript from '../icons/typescript.svg'
+import redux from '../icons/redux.svg'
+import expo from '../icons/expo.svg'
+import android from '../icons/android.svg'
+import apple from '../icons/apple.svg'
+
+const apps = projects.filter(p => p.kind === 'app')
+const sites = projects.filter(p => p.kind === 'web')
+const tech = [['React Native', react], ['TypeScript', typescript], ['Redux', redux], ['Expo', expo, 1], ['Android', android], ['iOS', apple, 1]]
+export const tabs = [['home', 'Home', 'home'], ['projects', 'Projects', 'layers'], ['skills', 'Skills', 'code'], ['experience', 'Experience', 'work'], ['contact', 'Contact', 'mail']]
+
+const Chips = ({ of }) => <ul className="chips">{of.map(t => <li key={t}>{t}</li>)}</ul>
+
+function ProjectCard({ p }) {
+  return (
+    <SpotlightCard className="card" spotlightColor="#8f73ff" spotlightSize={200} flare={false}>
+      <AppLink project={p} iconSelector=".card-icon" className="card-link">
+        <img className="card-icon" src={p.icon} width="56" height="56" alt="" />
+        <div className="card-text">
+          <h3>{p.name}</h3>
+          <p>{p.line}</p>
+          <Chips of={p.stack.slice(0, 2)} />
+        </div>
+        {p.phone && p.shots[0] && <div className="card-shot" aria-hidden="true"><img src={p.shots[0].src} width={p.shots[0].w} height={p.shots[0].h} alt="" loading="lazy" /></div>}
+      </AppLink>
+    </SpotlightCard>
+  )
+}
+
+const Head = ({ title, onAll, as: H = 'h2' }) => (
+  <div className="head"><H>{title}</H>{onAll && <button onClick={onAll}>View all<span className="sr"> in {title}</span></button>}</div>
+)
+
+function HomeTab({ go }) {
+  return (
+    <>
+      <div className="hero">
+        <div className="hero-photo"><i /><img src={at('img/me/cutout.webp')} width="760" height="1062" alt={`Portrait of ${profile.name}`} /></div>
+        <p className="hi">Hi, I’m</p>
+        <h1>{profile.first}<br />{profile.last}</h1>
+        <p className="role">{profile.role}</p>
+        <p className="pitch">I build and release mobile apps for Android and iOS with React Native.</p>
+        <div className="acts">
+          <button className="btn" onClick={() => go('projects')}><Icon name="phone" size={18} />View projects</button>
+          <a className="btn btn-line" href={profile.resume} download><Icon name="down" size={18} />Resume</a>
+        </div>
+      </div>
+      <ul className="stats">
+        <li><Icon name="phone" /><p><b><CountUp to={parseInt(delivered)} suffix="+" duration={1.2} /></b>Mobile and web apps</p></li>
+        <li><Icon name="layers" /><p><b><CountUp to={10} suffix="+" duration={1.2} /></b>Years in tech</p></li>
+        <li><Icon name="code" /><p><b className="word">React Native</b>Specialist</p></li>
+      </ul>
+      <p className="about">{about}</p>
+      <Head title="Tech stack" onAll={() => go('skills')} />
+      <ul className="tech">{tech.map(([n, src, mono]) => <li key={n}><img className={mono ? 'mono' : ''} src={src} width="28" height="28" alt="" />{n}</li>)}</ul>
+      <Head title="Featured projects" onAll={() => go('projects')} />
+      <div className="cards">{featured.slice(0, 4).map(p => <ProjectCard key={p.slug} p={p} />)}</div>
+    </>
+  )
+}
+
+function ProjectsTab() {
+  const [kind, setKind] = useState('app')
+  return (
+    <>
+      <Head as="h1" title="Projects" />
+      <div className="seg" role="group" aria-label="Kind of project" data-kind={kind}>
+        <button aria-pressed={kind === 'app'} onClick={() => setKind('app')}>Mobile apps ({apps.length})</button>
+        <button aria-pressed={kind === 'web'} onClick={() => setKind('web')}>Websites ({sites.length})</button>
+      </div>
+      <div className="cards">{(kind === 'app' ? apps : sites).map(p => <ProjectCard key={p.slug} p={p} />)}</div>
+    </>
+  )
+}
+
+const SkillsTab = () => (
+  <>
+    <Head as="h1" title="Skills" />
+    <ul className="tech">{tech.map(([n, src, mono]) => <li key={n}><img className={mono ? 'mono' : ''} src={src} width="28" height="28" alt="" />{n}</li>)}</ul>
+    <div className="cards">
+      {skills.map(([k, v], i) => (
+        <section className="card plain" key={k}>
+          <h3>{k}</h3><Chips of={v.split(', ')} />
+          {i === 2 && <><FaceMeasure /><p className="note">JemsOptical reads the face shape and pupil distance, then suggests frames. The lines are drawn here to explain it.</p></>}
+        </section>
+      ))}
+    </div>
+  </>
+)
+
+const ExperienceTab = () => (
+  <>
+    <Head as="h1" title="Experience" />
+    <ul className="did high" aria-label="Career highlights">{highlights.map(h => <li key={h}>{h}</li>)}</ul>
+    <ol className="line">
+      {work.map(j => (
+        <li key={j.when} className={j.now ? 'now' : ''}>
+          <p className="when">{j.when}</p>
+          <h3>{j.title}</h3>
+          <p className="at">{j.url ? <a href={j.url} target="_blank" rel="noreferrer">{j.at}</a> : j.at}, {j.place}</p>
+          <p>{j.text}</p>
+        </li>
+      ))}
+    </ol>
+    <Head title="Study" />
+    <ol className="line">{study.map(([t, at, y, more]) => <li key={t}><p className="when">{y}</p><h3>{t}</h3><p className="at">{at}</p>{more && <p>{more}</p>}</li>)}</ol>
+    <details className="card train">
+      <summary>Training and certificates ({training.length})</summary>
+      <ul>{training.map(([t, at, y]) => <li key={t}><b>{t}</b>{at}, {y}</li>)}</ul>
+    </details>
+  </>
+)
+
+const ContactTab = () => (
+  <>
+    <Head as="h1" title="Contact" />
+    <p className="pitch wide">Have an app in mind? Call, message or write.</p>
+    <div className="cards">
+      {[['Call', profile.phone, profile.tel, 'call'], ['WhatsApp', 'Send a message', profile.whatsapp, 'chat'], ['Email', profile.email, `mailto:${profile.email}`, 'mail'], ['Resume', 'Open the PDF', profile.resume, 'down']].map(([t, d, href, icon]) => {
+        const inner = <><span className="tile"><Icon name={icon} /></span><span><b>{t}</b>{d}</span></>
+        return <a key={t} href={href} className="card reach">{inner}</a>
+      })}
+    </div>
+    <ul className="social">{profile.links.map(([n, u]) => <li key={n}><a href={u} target="_blank" rel="noreferrer">{n}</a></li>)}</ul>
+    <Head title="What I can help with" />
+    <Chips of={services} />
+    <Head title="Away from code" />
+    <ul className="social">{interests.map(([n, u]) => <li key={n}><a href={u} target="_blank" rel="noreferrer">{n}</a></li>)}</ul>
+    <p className="city"><Icon name="pin" size={18} />{profile.city}</p>
+  </>
+)
+
+const SCREENS = { home: HomeTab, projects: ProjectsTab, skills: SkillsTab, experience: ExperienceTab, contact: ContactTab }
+
+export default function PortfolioApp({ tab, go }) {
+  const root = useRef(null)
+  const last = useRef(tab)
+  const desk = useRef(null)
+  const [menu, setMenu] = useState(false)
+  // First visit: the phone shows its home screen, then opens this app.
+  const [atDesk, setAtDesk] = useState(() => !reduced() && !sessionStorage.getItem('opened'))
+  const Screen = SCREENS[tab]
+
+  // Tabs slide the way they do in a native app: towards the tab you picked.
+  useGSAP(() => {
+    const order = tabs.map(t => t[0])
+    const dir = Math.sign(order.indexOf(tab) - order.indexOf(last.current))
+    last.current = tab
+    root.current.querySelector('.screen').scrollTop = 0
+    if (!dir) return
+    gsap.matchMedia().add(MOTION_OK, () => {
+      gsap.from('.page', { x: 70 * dir, opacity: 0, duration: 0.38, ease: 'power3.out', clearProps: 'all' })
+    })
+  }, { scope: root, dependencies: [tab] })
+
+  const { contextSafe } = useGSAP(() => {
+    if (!atDesk) return void gsap.set(desk.current, { autoAlpha: 0 })
+    gsap.from('.icons li', { scale: 0, duration: 0.5, ease: 'back.out(1.6)', stagger: 0.025, delay: 0.35, clearProps: 'transform' })
+    gsap.fromTo('.me-icon i', { scale: 1 }, { scale: 0.84, duration: 0.16, repeat: 1, yoyo: true, delay: 1.75 })
+    const auto = gsap.delayedCall(2.1, () => openApp())
+    const stop = () => auto.kill()
+    desk.current.addEventListener('pointerdown', stop)
+    desk.current.addEventListener('focusin', stop)
+  }, { scope: root })
+
+  const openApp = contextSafe(() => {
+    sessionStorage.setItem('opened', '1')
+    setAtDesk(false)
+    if (reduced()) return void gsap.set(desk.current, { autoAlpha: 0 })
+    const box = desk.current.getBoundingClientRect()
+    const r = desk.current.querySelector('.me-icon i').getBoundingClientRect()
+    gsap.set(desk.current, { transformOrigin: `${r.left + r.width / 2 - box.left}px ${r.top + r.height / 2 - box.top}px` })
+    const tl = gsap.timeline()
+      .to(desk.current, { scale: 5, autoAlpha: 0, duration: 0.55, ease: 'power2.in' })
+      .set(desk.current, { scale: 1 })
+    if (root.current.querySelector('.page-home')) tl.from('.page-home .hero > *:not(.hero-photo), .page-home .stats li, .page-home .tech li', { y: 24, opacity: 0, duration: 0.45, stagger: 0.035, ease: 'power3.out', clearProps: 'all' }, 0.4)
+      .from('.page-home .hero-photo img', { y: 50, opacity: 0, duration: 0.7, ease: 'power3.out', clearProps: 'all' }, 0.45)
+  })
+  const showDesk = contextSafe(() => {
+    setAtDesk(true)
+    setMenu(false)
+    gsap.fromTo(desk.current, { scale: reduced() ? 1 : 1.5, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: reduced() ? 0 : 0.4, ease: 'power3.out' })
+  })
+
+  useEffect(() => {
+    if (!menu) return
+    const esc = e => {
+      if (e.key !== 'Escape') return
+      setMenu(false)
+      root.current.querySelector('.burger').focus()
+    }
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [menu])
+
+  return (
+    <div className="app" ref={root}>
+      <Launcher ref={desk} open={atDesk} onOpen={openApp} />
+      <div className="screen" tabIndex={-1} inert={atDesk}>
+        <header className="top">
+          <button className="logo" aria-label="Show all my apps" title="Show all my apps" onClick={showDesk}><Icon name="code" size={24} /></button>
+          <button className="burger" aria-label={menu ? 'Close menu' : 'Open menu'} aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name={menu ? 'close' : 'menu'} size={26} /></button>
+          {menu && (
+            <ul className="menu">
+              {[['Resume', profile.resume], ['WhatsApp', profile.whatsapp], ...profile.links, ...interests].map(([n, u]) => <li key={n}><a href={u} target="_blank" rel="noreferrer">{n}</a></li>)}
+            </ul>
+          )}
+        </header>
+        <div className={`page page-${tab}`} key={tab}><Screen go={go} /></div>
+      </div>
+      <nav className="tabbar" aria-label="Sections" inert={atDesk}>
+        {tabs.map(([id, label, icon]) => (
+          <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>
+            <Icon name={icon} fill={tab === id && id === 'home'} />{label}
+          </button>
+        ))}
+      </nav>
+    </div>
+  )
+}

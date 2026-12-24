@@ -1,0 +1,89 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'wouter'
+import Device from '../components/Device.jsx'
+import Icon from '../components/Icon.jsx'
+import { AppLink } from '../components/Launch.jsx'
+import { projects } from '../data/projects.js'
+import { profile } from '../data/profile.js'
+import { gsap, useGSAP, MOTION_OK, reduced } from '../lib.js'
+
+export default function Project({ project: p }) {
+  const root = useRef(null)
+  const reel = useRef(null)
+  const [at, setAt] = useState(0)
+  const [said, setSaid] = useState('')
+  const next = projects[(projects.indexOf(p) + 1) % projects.length]
+
+  // The phone takes the shape of the real screenshots, so nothing is cropped.
+  const first = p.shots[0]
+  const dw = first ? Math.max(310, Math.min(400, first.w + 60)) : 400
+  const dh = first ? Math.round((dw - 26) * first.h / first.w + 26) : 850
+
+  useEffect(() => {
+    document.title = `${p.name}, built by ${profile.name}`
+    window.scrollTo(0, 0)
+  }, [p])
+
+  useGSAP(() => {
+    if (!p.shots.length) return
+    gsap.matchMedia().add(MOTION_OK, () => {
+      gsap.from('.shots > li', { y: 60, duration: 0.7, ease: 'power3.out', stagger: 0.08, clearProps: 'transform' })
+    })
+  }, { scope: root })
+
+  const turn = n => reel.current.scrollTo({ left: (at + n) * reel.current.clientWidth, behavior: reduced() ? 'auto' : 'smooth' })
+
+  // The phone's own share sheet where there is one, otherwise copy the address.
+  const share = async () => {
+    const url = location.origin + location.pathname
+    try {
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) return await navigator.share({ title: document.title, url })
+      await navigator.clipboard.writeText(url)
+      setSaid('Link copied')
+    } catch (e) {
+      if (e.name !== 'AbortError') setSaid(url)
+    }
+  }
+
+  const shots = (
+    <ul className="shots">
+      {p.shots.map((s, n) => <li key={s.src}><img src={s.src} width={s.w} height={s.h} alt={`${p.name}, screen ${n + 1}`} /></li>)}
+    </ul>
+  )
+  return (
+    <main id="main" tabIndex={-1} className={`project ${p.phone ? '' : 'is-web'}`} ref={root} style={{ '--c': p.color, '--dw': `${dw}px`, '--dh': `${dh}px` }}>
+      <div className="p-text">
+        <Link href="/" className="back"><Icon name="back" size={20} />Back</Link>
+        <img className="p-icon" src={p.icon} width="96" height="96" alt="" />
+        <h1>{p.name}</h1>
+        <p className="p-line">{p.line}</p>
+        {p.shots.length > 0 && <div className="p-shots" tabIndex={0} role="group" aria-label={`Screens from ${p.name}`}>{shots}</div>}
+        <p className="p-about">{p.about}</p>
+        <h2>What I did</h2>
+        <ul className="did">{p.did.map(d => <li key={d}>{d}</li>)}</ul>
+        <h2>Built with</h2>
+        <ul className="chips">{p.stack.map(t => <li key={t}>{t}</li>)}</ul>
+        {p.client && (
+          <dl className="facts">
+            <div><dt>Client</dt><dd>{p.client}</dd></div>
+            <div><dt>Status</dt><dd>{p.status}</dd></div>
+          </dl>
+        )}
+        <div className="p-share"><button className="btn btn-line" onClick={share}><Icon name="share" size={18} />Share this project</button><span role="status">{said}</span></div>
+        <AppLink project={next} className="card reach next"><img src={next.icon} width="56" height="56" alt="" /><span><b>{next.name}</b>Next project</span></AppLink>
+      </div>
+      {p.phone && (
+        <div className="hold p-hold">
+          <Device className="device-shots">{p.shots.length ? <div className="reel" ref={reel} tabIndex={0} role="group" aria-label={`Screens from ${p.name}`} onScroll={e => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>{shots}</div> : <div className="boot"><img src={p.icon} width="130" height="130" alt="" /></div>}</Device>
+          {p.shots.length > 1 && (
+            <div className="turn">
+              <button aria-label="Previous screen" disabled={at === 0} onClick={() => turn(-1)}><Icon name="back" size={22} /></button>
+              <span>{at + 1} of {p.shots.length}</span>
+              <button aria-label="Next screen" disabled={at === p.shots.length - 1} onClick={() => turn(1)}><Icon name="next" size={22} /></button>
+            </div>
+          )}
+        </div>
+      )}
+    </main>
+  )
+}
