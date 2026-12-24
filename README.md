@@ -21,6 +21,8 @@ The address is set once, in `src/data/site.js`. Pictures, fonts, links, the rout
 
 `dist/` is not kept in the main branch.
 
+Push a snapshot, not the local history: never push the local `main` or `design-1-home-screen` as they are. The local branch `public` follows `origin/main` and holds only snapshots.
+
 ## Changing things
 
 - Hide a project everywhere: add `hidden: true` to it in `src/data/projects.js`. Lists, counts and pages follow.

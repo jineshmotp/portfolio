@@ -8,7 +8,7 @@ import SpotlightCard from './reactbits/SpotlightCard.jsx'
 import { featured, projects } from '../data/projects.js'
 import { profile, work, skills, study, about, delivered, highlights, training, services, interests } from '../data/profile.js'
 import { at } from '../data/site.js'
-import { gsap, useGSAP, MOTION_OK, reduced } from '../lib.js'
+import { gsap, useGSAP, MOTION_OK, reduced, settle } from '../lib.js'
 import react from '../icons/react.svg'
 import typescript from '../icons/typescript.svg'
 import redux from '../icons/redux.svg'
@@ -58,8 +58,8 @@ function HomeTab({ go }) {
         </div>
       </div>
       <ul className="stats">
-        <li><Icon name="phone" /><p><b><CountUp to={parseInt(delivered)} suffix="+" duration={1.2} /></b>Mobile and web apps</p></li>
-        <li><Icon name="layers" /><p><b><CountUp to={10} suffix="+" duration={1.2} /></b>Years in tech</p></li>
+        <li><Icon name="phone" /><p><b><CountUp to={parseInt(delivered)} suffix="+" duration={1.2} trigger="load" /></b>Mobile and web apps</p></li>
+        <li><Icon name="layers" /><p><b><CountUp to={10} suffix="+" duration={1.2} trigger="load" /></b>Years in tech</p></li>
         <li><Icon name="code" /><p><b className="word">React Native</b>Specialist</p></li>
       </ul>
       <p className="about">{about}</p>
@@ -161,18 +161,19 @@ export default function PortfolioApp({ tab, go }) {
     root.current.querySelector('.screen').scrollTop = 0
     if (!dir) return
     gsap.matchMedia().add(MOTION_OK, () => {
-      gsap.from('.page', { x: 70 * dir, opacity: 0, duration: 0.38, ease: 'power3.out', clearProps: 'all' })
+      settle(gsap.from('.page', { x: 70 * dir, opacity: 0, duration: 0.38, ease: 'power3.out', clearProps: 'all' }))
     })
   }, { scope: root, dependencies: [tab] })
 
   const { contextSafe } = useGSAP(() => {
     if (!atDesk) return void gsap.set(desk.current, { autoAlpha: 0 })
-    gsap.from('.icons li', { scale: 0, duration: 0.5, ease: 'back.out(1.6)', stagger: 0.025, delay: 0.35, clearProps: 'transform' })
+    settle(gsap.from('.icons li', { scale: 0, duration: 0.5, ease: 'back.out(1.6)', stagger: 0.025, delay: 0.35, clearProps: 'transform' }))
     gsap.fromTo('.me-icon i', { scale: 1 }, { scale: 0.84, duration: 0.16, repeat: 1, yoyo: true, delay: 1.75 })
-    const auto = gsap.delayedCall(2.1, () => openApp())
-    const stop = () => auto.kill()
+    const auto = setTimeout(() => openApp(), 2100)
+    const stop = () => clearTimeout(auto)
     desk.current.addEventListener('pointerdown', stop)
     desk.current.addEventListener('focusin', stop)
+    return stop
   }, { scope: root })
 
   const openApp = contextSafe(() => {
@@ -187,11 +188,12 @@ export default function PortfolioApp({ tab, go }) {
       .set(desk.current, { scale: 1 })
     if (root.current.querySelector('.page-home')) tl.from('.page-home .hero > *:not(.hero-photo), .page-home .stats li, .page-home .tech li', { y: 24, opacity: 0, duration: 0.45, stagger: 0.035, ease: 'power3.out', clearProps: 'all' }, 0.4)
       .from('.page-home .hero-photo img', { y: 50, opacity: 0, duration: 0.7, ease: 'power3.out', clearProps: 'all' }, 0.45)
+    settle(tl)
   })
   const showDesk = contextSafe(() => {
     setAtDesk(true)
     setMenu(false)
-    gsap.fromTo(desk.current, { scale: reduced() ? 1 : 1.5, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: reduced() ? 0 : 0.4, ease: 'power3.out' })
+    settle(gsap.fromTo(desk.current, { scale: reduced() ? 1 : 1.5, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: reduced() ? 0 : 0.4, ease: 'power3.out' }))
   })
 
   useEffect(() => {

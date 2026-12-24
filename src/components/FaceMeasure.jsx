@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { at } from '../data/site.js'
-import { gsap, useGSAP, MOTION_OK } from '../lib.js'
+import { gsap, useGSAP, MOTION_OK, settle } from '../lib.js'
 
 /* What the JemsOptical model works out, drawn over the real screen. */
 export default function FaceMeasure() {
@@ -16,7 +16,7 @@ export default function FaceMeasure() {
         .to('.dot', { opacity: 1, duration: 0.2 })
         .to('.m-pd', { strokeDashoffset: 0, duration: 0.5 })
         .to('.t-pd', { opacity: 1, duration: 0.2 })
-      const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { tl.play(); io.disconnect() } }, { threshold: 0.6 })
+      const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { settle(tl.play()); io.disconnect() } }, { threshold: 0.6 })
       io.observe(root.current)
       return () => io.disconnect()
     })

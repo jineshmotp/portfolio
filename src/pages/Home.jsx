@@ -7,9 +7,10 @@ import Landscape from '../components/Landscape.jsx'
 import { AppLink } from '../components/Launch.jsx'
 import { projects } from '../data/projects.js'
 import { profile, uses, delivered } from '../data/profile.js'
-import { gsap, useGSAP, ScrollTrigger, MOTION_OK, reduced } from '../lib.js'
+import { gsap, useGSAP, ScrollTrigger, MOTION_OK, reduced, settle, useFrames } from '../lib.js'
 
 const WIDE = '(min-width: 1000px)'
+const take = 'I take an app from the first screen to the Play Store and App Store. When it needs a model, I can train one too: my master’s is in Artificial Intelligence.'
 const phrases = uses.map(u => u[0])
 
 /* On wide screens the page scrolls past five short statements while the phone
@@ -17,7 +18,8 @@ const phrases = uses.map(u => u[0])
 export default function Home() {
   const root = useRef(null)
   const hold = useRef(0)
-  const [still] = useState(reduced)
+  const [calm] = useState(reduced)
+  const still = !useFrames() || calm
   const [tab, setTab] = useState(() => sessionStorage.getItem('tab') || 'home')
 
   useEffect(() => { sessionStorage.setItem('tab', tab) }, [tab])
@@ -42,8 +44,7 @@ export default function Home() {
     // Opening: the phone rises and turns to face you, then opens its app.
     mm.add(`${WIDE} and ${MOTION_OK}`, () => {
       if (window.scrollY > 40 || sessionStorage.getItem('home-scroll')) return
-      gsap.timeline({ defaults: { ease: 'power3.out' } })
-        .from('.device', { y: 260, rotationY: -38, rotationX: 14, transformPerspective: 1400, duration: 1.3, clearProps: 'transform' })
+      settle(gsap.from('.device', { ease: 'power3.out', y: 260, rotationY: -38, rotationX: 14, transformPerspective: 1400, duration: 1.3, clearProps: 'transform' }))
     })
     // Night at the top of the page, first light by the time you reach contact.
     mm.add(`${WIDE} and ${MOTION_OK}`, () => {
@@ -82,9 +83,8 @@ export default function Home() {
         </section>
         <section className="say" id="skills">
           <p className="big">React Native first</p>
-          <ScrollReveal baseRotation={0} baseOpacity={0.25} enableBlur={false} containerClassName="more" wordAnimationEnd="bottom 60%">
-            I take an app from the first screen to the Play Store and App Store. When it needs a model, I can train one too: my master’s is in Artificial Intelligence.
-          </ScrollReveal>
+          {still ? <p className="more">{take}</p>
+            : <ScrollReveal baseRotation={0} baseOpacity={0.25} enableBlur={false} containerClassName="more" wordAnimationEnd="bottom 60%">{take}</ScrollReveal>}
         </section>
         <section className="say" id="experience">
           <p className="big">Making apps since 2016</p>

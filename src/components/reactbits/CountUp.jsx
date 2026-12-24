@@ -332,7 +332,19 @@ export default function CountUp({
       onComplete: finish
     });
 
+    // Added for this site: a clock ends the count when the browser sends few or no
+    // frames, so the number never stays wrong.
+    const late = setTimeout(
+      () => {
+        if (!runningRef.current) return;
+        controls.stop();
+        finish();
+      },
+      ((play.wait ? live.delay : 0) + total + 0.3) * 1000
+    );
+
     return () => {
+      clearTimeout(late);
       controls.stop();
       runningRef.current = false;
     };

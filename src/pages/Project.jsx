@@ -5,7 +5,7 @@ import Icon from '../components/Icon.jsx'
 import { AppLink } from '../components/Launch.jsx'
 import { projects } from '../data/projects.js'
 import { profile } from '../data/profile.js'
-import { gsap, useGSAP, MOTION_OK, reduced } from '../lib.js'
+import { gsap, useGSAP, MOTION_OK, reduced, settle } from '../lib.js'
 
 export default function Project({ project: p }) {
   const root = useRef(null)
@@ -27,7 +27,7 @@ export default function Project({ project: p }) {
   useGSAP(() => {
     if (!p.shots.length) return
     gsap.matchMedia().add(MOTION_OK, () => {
-      gsap.from('.shots > li', { y: 60, duration: 0.7, ease: 'power3.out', stagger: 0.08, clearProps: 'transform' })
+      settle(gsap.from('.shots > li', { y: 60, duration: 0.7, ease: 'power3.out', stagger: 0.08, clearProps: 'transform' }))
     })
   }, { scope: root })
 
