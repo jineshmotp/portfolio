@@ -89,7 +89,7 @@ export const interests = [
   ['My poems in Malayalam', 'https://appoppanthadiofficial.blogspot.com/']
 ]
 
-// The journey, in order, for the line on the wide page.
+// The journey, in order, for the wide page.
 export const stops = [
   ['Palakkad', 'Started with Ionic'],
   ['Kochi', 'Moved to React Native'],

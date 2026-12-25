@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Device from '../components/Device.jsx'
+import Laptop from '../components/Laptop.jsx'
 import Icon from '../components/Icon.jsx'
 import { AppLink, BackLink } from '../components/Launch.jsx'
 import { projects } from '../data/projects.js'
@@ -26,6 +27,7 @@ export default function Project({ project: p }) {
   useGSAP(() => {
     if (!p.shots.length) return
     gsap.matchMedia().add(MOTION_OK, () => {
+      if (!p.phone) return void settle(gsap.from('.lid', { rotationX: -78, transformPerspective: 1600, transformOrigin: '50% 100%', duration: 0.9, ease: 'power3.out', clearProps: 'transform' }))
       settle(gsap.from('.shots > li', { y: 60, duration: 0.7, ease: 'power3.out', stagger: 0.08, clearProps: 'transform' }))
     })
   }, { scope: root })
@@ -49,6 +51,14 @@ export default function Project({ project: p }) {
       {p.shots.map((s, n) => <li key={s.src}><img src={s.src} width={s.w} height={s.h} alt={`${p.name}, screen ${n + 1}`} /></li>)}
     </ul>
   )
+  const follow = e => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))
+  const turner = p.shots.length > 1 && (
+    <div className="turn">
+      <button aria-label="Previous screen" disabled={at === 0} onClick={() => turn(-1)}><Icon name="back" size={22} /></button>
+      <span>{at + 1} of {p.shots.length}</span>
+      <button aria-label="Next screen" disabled={at === p.shots.length - 1} onClick={() => turn(1)}><Icon name="next" size={22} /></button>
+    </div>
+  )
   return (
     <main id="main" tabIndex={-1} className={`project ${p.phone ? '' : 'is-web'}`} ref={root} style={{ '--c': p.color, '--dw': `${dw}px`, '--dh': `${dh}px` }}>
       <div className="p-text">
@@ -56,7 +66,13 @@ export default function Project({ project: p }) {
         <img className="p-icon" src={p.icon} width="96" height="96" alt="" />
         <h1>{p.name}</h1>
         <p className="p-line">{p.line}</p>
-        {p.shots.length > 0 && <div className="p-shots" tabIndex={0} role="group" aria-label={`Screens from ${p.name}`}>{shots}</div>}
+        {p.shots.length > 0 && !p.phone && (
+          <div className="p-lap">
+            <Laptop title={p.name}><div className="reel" ref={reel} tabIndex={0} role="group" aria-label={`Screens from ${p.name}`} onScroll={follow}>{shots}</div></Laptop>
+            {turner}
+          </div>
+        )}
+        {p.shots.length > 0 && p.phone && <div className="p-shots" tabIndex={0} role="group" aria-label={`Screens from ${p.name}`}>{shots}</div>}
         <p className="p-about">{p.about}</p>
         <h2>What I did</h2>
         <ul className="did">{p.did.map(d => <li key={d}>{d}</li>)}</ul>
@@ -73,14 +89,8 @@ export default function Project({ project: p }) {
       </div>
       {p.phone && (
         <div className="hold p-hold">
-          <Device className="device-shots">{p.shots.length ? <div className="reel" ref={reel} tabIndex={0} role="group" aria-label={`Screens from ${p.name}`} onScroll={e => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>{shots}</div> : <div className="boot"><img src={p.icon} width="130" height="130" alt="" /></div>}</Device>
-          {p.shots.length > 1 && (
-            <div className="turn">
-              <button aria-label="Previous screen" disabled={at === 0} onClick={() => turn(-1)}><Icon name="back" size={22} /></button>
-              <span>{at + 1} of {p.shots.length}</span>
-              <button aria-label="Next screen" disabled={at === p.shots.length - 1} onClick={() => turn(1)}><Icon name="next" size={22} /></button>
-            </div>
-          )}
+          <Device className="device-shots">{p.shots.length ? <div className="reel" ref={reel} tabIndex={0} role="group" aria-label={`Screens from ${p.name}`} onScroll={follow}>{shots}</div> : <div className="boot"><img src={p.icon} width="130" height="130" alt="" /></div>}</Device>
+          {turner}
         </div>
       )}
     </main>

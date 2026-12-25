@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
 import { AppLink } from './Launch.jsx'
 import Launcher from './Launcher.jsx'
+import Coverflow from './Coverflow.jsx'
+import Landscape from './Landscape.jsx'
 import FaceMeasure from './FaceMeasure.jsx'
 import CountUp from './reactbits/CountUp.jsx'
 import SpotlightCard from './reactbits/SpotlightCard.jsx'
@@ -41,19 +43,6 @@ function Cards({ list, pick }) {
   return <div className="cards" ref={root}>{list.map(p => <ProjectCard key={p.slug} p={p} picked={pick === p.slug} />)}</div>
 }
 
-/* The work history draws its line as you read down it. */
-function Timeline({ children }) {
-  const root = useRef(null)
-  useGSAP(() => {
-    gsap.matchMedia().add(MOTION_OK, () => {
-      gsap.fromTo(root.current, { '--read': 0 }, {
-        '--read': 1, ease: 'none', scrollTrigger: { trigger: root.current, scroller: scrollerOf(root.current), start: 'top 70%', end: 'bottom 70%', scrub: true }
-      })
-    })
-  }, { scope: root })
-  return <ol className="line" ref={root}>{children}</ol>
-}
-
 function ProjectCard({ p, picked }) {
   return (
     <SpotlightCard className={`card ${picked ? 'picked' : ''}`} spotlightColor="#8f73ff" spotlightSize={200} flare={false}>
@@ -65,6 +54,7 @@ function ProjectCard({ p, picked }) {
           <Chips of={p.stack.slice(0, 2)} />
         </div>
         {p.phone && p.shots[0] && <div className="card-shot" aria-hidden="true"><img src={p.shots[0].src} width={p.shots[0].w} height={p.shots[0].h} alt="" loading="lazy" /></div>}
+        {!p.phone && p.shots[0] && <div className="card-lap" aria-hidden="true"><img src={p.shots[0].src} width={p.shots[0].w} height={p.shots[0].h} alt="" loading="lazy" /></div>}
       </AppLink>
     </SpotlightCard>
   )
@@ -96,6 +86,10 @@ function HomeTab({ go }) {
       <p className="about">{about}</p>
       <Head title="Tech stack" onAll={() => go('skills')} />
       <ul className="tech">{tech.map(([n, src, mono]) => <li key={n}><img className={mono ? 'mono' : ''} src={src} width="28" height="28" alt="" />{n}</li>)}</ul>
+      <Head title="App screens" />
+      <Coverflow />
+      <Head title="Websites" />
+      <Coverflow web />
       <Head title="Featured projects" onAll={() => go('projects')} />
       <Cards list={top4} />
     </>
@@ -158,7 +152,7 @@ const ExperienceTab = () => (
   <>
     <Head as="h1" title="Experience" />
     <ul className="did high" aria-label="Career highlights">{highlights.map(h => <li key={h}>{h}</li>)}</ul>
-    <Timeline>
+    <ol className="line">
       {work.map(j => (
         <li key={j.when} className={j.now ? 'now' : ''}>
           <p className="when">{j.when}</p>
@@ -167,7 +161,7 @@ const ExperienceTab = () => (
           <p>{j.text}</p>
         </li>
       ))}
-    </Timeline>
+    </ol>
     <Head title="Study" />
     <ol className="line">{study.map(([t, at, y, more]) => <li key={t}><p className="when">{y}</p><h3>{t}</h3><p className="at">{at}</p>{more && <p>{more}</p>}</li>)}</ol>
     <details className="card train">
@@ -177,8 +171,23 @@ const ExperienceTab = () => (
   </>
 )
 
+/* On phones the portrait steps out in front of the sunrise here. On wide pages it
+   steps out of the phone instead. */
+function Sunrise() {
+  const root = useRef(null)
+  useGSAP(() => {
+    gsap.matchMedia().add(MOTION_OK, () => {
+      settle(gsap.timeline({ defaults: { ease: 'power3.out' } })
+        .from('.sun', { attr: { cy: 420 }, duration: 1.1 }, 0.1)
+        .from('.rise-me', { yPercent: 45, scale: 0.6, duration: 0.9, clearProps: 'transform' }, 0.15))
+    })
+  }, { scope: root })
+  return <div className="rise" ref={root} aria-hidden="true"><Landscape /><img className="rise-me" src={at('img/me/cutout.webp')} width="760" height="1062" alt="" /></div>
+}
+
 const ContactTab = () => (
   <>
+    <Sunrise />
     <Head as="h1" title="Contact" />
     <p className="pitch wide">Have an app in mind? Call, message or write.</p>
     <div className="cards">
