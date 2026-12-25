@@ -1,9 +1,9 @@
 import { createContext, useCallback, useContext, useRef } from 'react'
 import { useLocation } from 'wouter'
 import { at } from '../data/site.js'
-import { gsap, reduced } from '../lib.js'
+import { gsap, reduced, settle } from '../lib.js'
 
-const LaunchContext = createContext(() => {})
+const LaunchContext = createContext({})
 
 /* Opening a project looks like launching an app: the icon grows into a splash
    screen in the app's colour, the page changes behind it, the splash clears. */
@@ -45,8 +45,43 @@ export function LaunchProvider({ children }) {
       .set(splash.current, { display: 'none' })
   }, [here, navigate])
 
+  /* Going back closes the app: its splash shrinks into the icon it came from. */
+  const close = useCallback(project => {
+    if (busy.current) return
+    if (reduced()) return navigate('/')
+    busy.current = true
+    const w = document.documentElement.clientWidth
+    const h = window.innerHeight
+    const size = 112
+    image.current.src = project.icon
+    const from = document.querySelector('.p-icon').getBoundingClientRect()
+    gsap.set(splash.current, { display: 'block', opacity: 0, backgroundColor: project.color, clipPath: 'inset(0px 0px 0px 0px round 0px)' })
+    gsap.set(image.current, { x: from.left, y: from.top, width: size, height: size, scale: from.width / size, transformOrigin: '0 0' })
+    settle(gsap.timeline({ onComplete: leave })
+      .to(splash.current, { opacity: 1, duration: 0.2, ease: 'power1.out' })
+      .to(image.current, { x: w / 2 - size / 2, y: h / 2 - size / 2, scale: 1, duration: 0.3, ease: 'power3.inOut' }, 0))
+
+    function leave() {
+      navigate('/')
+      setTimeout(() => {
+        const icon = [...document.querySelectorAll(`[data-app="${project.slug}"] img`)].find(el => {
+          const r = el.getBoundingClientRect()
+          return !el.closest('[inert], .card-shot') && r.width > 20 && r.top > 0 && r.bottom < h && r.left > 0 && r.right < w
+        })
+        const tl = gsap.timeline({ onComplete: () => { gsap.set(splash.current, { display: 'none' }); busy.current = false } })
+        if (icon) {
+          const r = icon.getBoundingClientRect()
+          tl.fromTo(splash.current, { clipPath: 'inset(0px 0px 0px 0px round 48px)' }, { clipPath: `inset(${r.top}px ${w - r.right}px ${h - r.bottom}px ${r.left}px round ${r.width * 0.24}px)`, duration: 0.45, ease: 'power3.inOut' })
+            .to(image.current, { x: r.left, y: r.top, scale: r.width / size, duration: 0.45, ease: 'power3.inOut' }, '<')
+            .to(splash.current, { opacity: 0, duration: 0.12 })
+        } else tl.to(splash.current, { opacity: 0, duration: 0.3 })
+        settle(tl)
+      }, 80)
+    }
+  }, [navigate])
+
   return (
-    <LaunchContext.Provider value={launch}>
+    <LaunchContext.Provider value={{ launch, close }}>
       {children}
       <div className="splash" ref={splash} aria-hidden="true"><img ref={image} alt="" /></div>
     </LaunchContext.Provider>
@@ -56,11 +91,21 @@ export function LaunchProvider({ children }) {
 /* A normal link to the project, so it can be shared, opened in a tab or
    followed by keyboard. Plain clicks get the launch. */
 export function AppLink({ project, children, iconSelector = 'img', ...rest }) {
-  const launch = useContext(LaunchContext)
+  const { launch } = useContext(LaunchContext)
   const onClick = e => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return
     e.preventDefault()
     launch(project, e.currentTarget.querySelector(iconSelector) || e.currentTarget)
   }
-  return <a href={at(`apps/${project.slug}/`)} onClick={onClick} {...rest}>{children}</a>
+  return <a href={at(`apps/${project.slug}/`)} data-app={project.slug} onClick={onClick} {...rest}>{children}</a>
+}
+
+export function BackLink({ project, children }) {
+  const { close } = useContext(LaunchContext)
+  const onClick = e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return
+    e.preventDefault()
+    close(project)
+  }
+  return <a href={at('')} className="back" onClick={onClick}>{children}</a>
 }

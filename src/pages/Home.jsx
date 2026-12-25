@@ -3,10 +3,11 @@ import Device from '../components/Device.jsx'
 import PortfolioApp, { tabs } from '../components/PortfolioApp.jsx'
 import RotatingText from '../components/reactbits/RotatingText.jsx'
 import ScrollReveal from '../components/reactbits/ScrollReveal.jsx'
+import Route from '../components/Route.jsx'
 import Landscape from '../components/Landscape.jsx'
 import { AppLink } from '../components/Launch.jsx'
 import { projects } from '../data/projects.js'
-import { profile, uses, delivered } from '../data/profile.js'
+import { profile, uses, delivered, stops } from '../data/profile.js'
 import { gsap, useGSAP, ScrollTrigger, MOTION_OK, reduced, settle, useFrames } from '../lib.js'
 
 const WIDE = '(min-width: 1000px)'
@@ -21,6 +22,12 @@ export default function Home() {
   const [calm] = useState(reduced)
   const still = !useFrames() || calm
   const [tab, setTab] = useState(() => sessionStorage.getItem('tab') || 'home')
+
+  const [pick, setPick] = useState(null)
+  // How far the page has read into the open tab. The phone scrolls along until
+  // the visitor scrolls it by hand.
+  const drive = useRef({ tab, y: 0, hand: false })
+  drive.current.tab = tab
 
   useEffect(() => { sessionStorage.setItem('tab', tab) }, [tab])
 
@@ -41,6 +48,21 @@ export default function Home() {
         onToggle: self => { if (self.isActive && Date.now() > hold.current) setTab(s.id) }
       }))
     })
+    mm.add(`${WIDE} and ${MOTION_OK}`, () => {
+      const screen = root.current.querySelector('.screen')
+      const byHand = () => { drive.current.hand = true; gsap.killTweensOf(screen) }
+      const events = ['wheel', 'pointerdown', 'keydown']
+      events.forEach(e => screen.addEventListener(e, byHand, { passive: true }))
+      gsap.utils.toArray('.say').forEach(s => ScrollTrigger.create({
+        trigger: s, start: 'top top', end: 'bottom 55%',
+        onUpdate: self => {
+          const d = drive.current
+          d.y = self.progress * innerHeight * 0.75
+          if (d.tab === s.id && !d.hand) gsap.to(screen, { scrollTop: Math.min(d.y, screen.scrollHeight - screen.clientHeight), duration: 0.35, ease: 'power2.out', overwrite: true })
+        }
+      }))
+      return () => events.forEach(e => screen.removeEventListener(e, byHand))
+    })
     // Opening: the phone rises and turns to face you, then opens its app.
     mm.add(`${WIDE} and ${MOTION_OK}`, () => {
       if (window.scrollY > 40 || sessionStorage.getItem('home-scroll')) return
@@ -56,6 +78,21 @@ export default function Home() {
     })
   }, { scope: root })
 
+  // The apps come out of the phone and take their places as you reach them.
+  useGSAP(() => {
+    if (still) return
+    gsap.matchMedia().add(WIDE, () => {
+      const phone = root.current.querySelector('.hold')
+      const icons = gsap.utils.toArray('.grid li')
+      const x = li => phone.offsetLeft + phone.offsetWidth / 2 - li.offsetLeft - li.offsetWidth / 2
+      gsap.from(icons, {
+        x: (i, li) => x(li), y: i => (i % 9 - 4) * 34, rotation: i => (i % 2 ? 50 : -50), scale: 0.7,
+        ease: 'power2.out', stagger: { each: 0.05, from: 'end' },
+        scrollTrigger: { trigger: '#projects', start: 'top 60%', end: 'top 5%', scrub: 0.4, invalidateOnRefresh: true }
+      })
+    })
+  }, { scope: root, dependencies: [still], revertOnUpdate: true })
+
   const go = id => {
     setTab(id)
     if (window.matchMedia(WIDE).matches) {
@@ -68,6 +105,7 @@ export default function Home() {
     <main id="main" tabIndex={-1} className="stage" ref={root}>
       <div className="sky" aria-hidden="true"><div className="sky-dawn" /><Landscape /></div>
       <div className="says">
+        <Route still={still} />
         <section className="say" id="home">
           <p className="big">I build mobile apps for{' '}
             {still ? <span className="use">finding a home and paying the bills</span>
@@ -78,7 +116,7 @@ export default function Home() {
         <section className="say" id="projects">
           <p className="big">{delivered} mobile and web apps delivered</p>
           <ul className="grid" aria-label="Open a project">
-            {projects.map(p => <li key={p.slug}><AppLink project={p} title={p.name}><img src={p.icon} width="120" height="120" alt={p.name} loading="lazy" /></AppLink></li>)}
+            {projects.map(p => <li key={p.slug}><AppLink project={p} title={p.name} onPointerEnter={() => setPick(p.slug)} onPointerLeave={() => setPick(null)} onFocus={() => setPick(p.slug)} onBlur={() => setPick(null)}><img src={p.icon} width="120" height="120" alt={p.name} loading="lazy" /></AppLink></li>)}
           </ul>
         </section>
         <section className="say" id="skills">
@@ -88,14 +126,14 @@ export default function Home() {
         </section>
         <section className="say" id="experience">
           <p className="big">Making apps since 2016</p>
-          <p className="more">I started in Palakkad with Ionic, moved to React Native in Kochi, studied AI in Warsaw, worked in Hyderabad, and now build apps as a freelancer.</p>
+          <ol className="stops">{stops.map(([place, what]) => <li key={place}><b>{place}</b>{what}</li>)}</ol>
         </section>
         <section className="say" id="contact">
           <p className="big">Have an app in mind?</p>
           <p className="more"><a href={`mailto:${profile.email}`}>{profile.email}</a><br /><a href={profile.tel}>{profile.phone}</a></p>
         </section>
       </div>
-      <div className="hold"><Device><PortfolioApp tab={tab} go={go} /></Device></div>
+      <div className="hold"><Device><PortfolioApp tab={tab} go={go} pick={pick} drive={drive} /></Device></div>
     </main>
   )
 }

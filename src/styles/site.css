@@ -88,7 +88,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .seg::before { content: ''; position: absolute; inset: 4px 50% 4px 4px; border-radius: 11px; background: var(--violet); transition: translate .28s cubic-bezier(.22, 1, .36, 1); }
 .seg[data-kind=web]::before { translate: 100% 0; }
 .seg button { position: relative; min-height: 42px; }
-.line { border-left: 2px solid #2f2b4a; margin-left: 6px; display: grid; gap: 24px; padding-left: 22px; }
+.line { --read: 1; border-left: 2px solid; border-image: linear-gradient(var(--lilac) calc(var(--read) * 100%), #2f2b4a 0) 1; margin-left: 6px; display: grid; gap: 24px; padding-left: 22px; }
 .line li { position: relative; }
 .line li::before { content: ''; position: absolute; left: -29px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--screen); border: 2px solid var(--lilac); }
 .line .now::before { background: var(--lilac); }
@@ -105,6 +105,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .tabbar { position: fixed; inset: auto 0 0; z-index: 20; display: flex; justify-content: center; padding: 8px 8px max(10px, env(safe-area-inset-bottom)); background: #12121c; border-top: 1px solid var(--edge); border-radius: 26px 26px 0 0; }
 .tabbar button { flex: 0 1 112px; min-height: 52px; display: grid; justify-items: center; align-content: center; gap: 4px; font-size: .75rem; color: var(--soft); border-radius: 14px; }
 .tabbar [aria-current] { color: var(--lilac); font-weight: 650; }
+.tab-pill { position: absolute; z-index: 0; top: 11px; --w: min(112px, (100% - 16px) / 5); width: var(--w); left: calc(50% - 2.5 * var(--w)); translate: calc(var(--i) * 100%); transition: translate .42s cubic-bezier(.3, 1.35, .5, 1); }
+.tab-pill::before { content: ''; display: block; width: 52px; height: 30px; margin: auto; border-radius: 15px; background: #2d2358; }
+.tabbar button { position: relative; }
+.card.picked { border-color: var(--lilac); }
 .says, .status, .sky { display: none; }
 
 /* Wallpaper: Palakkad at night */
@@ -152,6 +156,20 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .big .text-rotate, .big .use { display: flex; min-height: 1.04em; }
   .more, .more .scroll-reveal-text { margin-top: 24px; font-size: 1.375rem; line-height: 1.5; font-weight: 400; color: #cfcce2; max-width: 34ch; }
   .more .scroll-reveal-text { margin: 0; }
+  .says { position: relative; }
+  .say { position: relative; }
+  .route { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .route path { fill: none; stroke-width: 3; stroke-linecap: round; }
+  .route-track { stroke: #a48cff2e; }
+  .route-line { stroke: #b9a6ff; }
+  .route-dot { fill: #fff; stroke: #8f73ff; stroke-width: 5; }
+  .route-ping { fill: none; stroke: #cbbcff; stroke-width: 3; opacity: 0; }
+  .route-still .route-dot { display: none; }
+  .stops { display: grid; gap: 18px; margin-top: 30px; font-size: 1.125rem; line-height: 1.4; color: #cfcce2; }
+  .stops b { display: block; font-size: 1.375rem; line-height: 1.25; color: var(--text); }
+  .stops li { position: relative; }
+  .stops li::before { content: ''; position: absolute; left: -38px; top: 6px; width: 17px; height: 17px; border-radius: 50%; background: #1d1546; border: 3px solid #6f5fb5; transition: background .3s, border-color .3s, scale .3s; }
+  .stops .lit::before { background: #fff; border-color: #8f73ff; scale: 1.15; }
   .grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 12px; margin-top: 34px; }
   .grid a { display: block; border-radius: 24%; }
   .grid img { border-radius: 24%; background: #fff; transition: transform .2s; }
@@ -166,7 +184,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .screen::-webkit-scrollbar { display: none; }
   .hero h1 { font-size: 1.65rem; }
   .role { font-size: .95rem; }
-  .tabbar { position: static; flex: none; padding-bottom: 20px; }
+  .tabbar { position: relative; flex: none; padding-bottom: 20px; }
   .tabbar::after { content: ''; position: absolute; bottom: 8px; left: 50%; width: 118px; height: 4px; margin-left: -59px; border-radius: 3px; background: #fff; }
 }
 

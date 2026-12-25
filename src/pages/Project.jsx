@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'wouter'
 import Device from '../components/Device.jsx'
 import Icon from '../components/Icon.jsx'
-import { AppLink } from '../components/Launch.jsx'
+import { AppLink, BackLink } from '../components/Launch.jsx'
 import { projects } from '../data/projects.js'
 import { profile } from '../data/profile.js'
 import { gsap, useGSAP, MOTION_OK, reduced, settle } from '../lib.js'
@@ -53,7 +52,7 @@ export default function Project({ project: p }) {
   return (
     <main id="main" tabIndex={-1} className={`project ${p.phone ? '' : 'is-web'}`} ref={root} style={{ '--c': p.color, '--dw': `${dw}px`, '--dh': `${dh}px` }}>
       <div className="p-text">
-        <Link href="/" className="back"><Icon name="back" size={20} />Back</Link>
+        <BackLink project={p}><Icon name="back" size={20} />Back</BackLink>
         <img className="p-icon" src={p.icon} width="96" height="96" alt="" />
         <h1>{p.name}</h1>
         <p className="p-line">{p.line}</p>

@@ -21,11 +21,42 @@ const sites = projects.filter(p => p.kind === 'web')
 const tech = [['React Native', react], ['TypeScript', typescript], ['Redux', redux], ['Expo', expo, 1], ['Android', android], ['iOS', apple, 1]]
 export const tabs = [['home', 'Home', 'home'], ['projects', 'Projects', 'layers'], ['skills', 'Skills', 'code'], ['experience', 'Experience', 'work'], ['contact', 'Contact', 'mail']]
 
+const top4 = featured.slice(0, 4)
+
 const Chips = ({ of }) => <ul className="chips">{of.map(t => <li key={t}>{t}</li>)}</ul>
 
-function ProjectCard({ p }) {
+// The window scrolls on phones, the phone's own screen scrolls on wide pages.
+const scrollerOf = el => (window.matchMedia('(min-width: 1000px)').matches ? el.closest('.screen') : window)
+
+/* Cards whose screenshots rise out of their pocket as you scroll to them. */
+function Cards({ list, pick }) {
+  const root = useRef(null)
+  useGSAP(() => {
+    gsap.matchMedia().add(MOTION_OK, () => {
+      gsap.utils.toArray('.card-shot').forEach(s => gsap.from(s, {
+        y: 28, ease: 'none', scrollTrigger: { trigger: s.closest('.card'), scroller: scrollerOf(s), start: 'top bottom', end: 'top 45%', scrub: true }
+      }))
+    })
+  }, { scope: root, dependencies: [list], revertOnUpdate: true })
+  return <div className="cards" ref={root}>{list.map(p => <ProjectCard key={p.slug} p={p} picked={pick === p.slug} />)}</div>
+}
+
+/* The work history draws its line as you read down it. */
+function Timeline({ children }) {
+  const root = useRef(null)
+  useGSAP(() => {
+    gsap.matchMedia().add(MOTION_OK, () => {
+      gsap.fromTo(root.current, { '--read': 0 }, {
+        '--read': 1, ease: 'none', scrollTrigger: { trigger: root.current, scroller: scrollerOf(root.current), start: 'top 70%', end: 'bottom 70%', scrub: true }
+      })
+    })
+  }, { scope: root })
+  return <ol className="line" ref={root}>{children}</ol>
+}
+
+function ProjectCard({ p, picked }) {
   return (
-    <SpotlightCard className="card" spotlightColor="#8f73ff" spotlightSize={200} flare={false}>
+    <SpotlightCard className={`card ${picked ? 'picked' : ''}`} spotlightColor="#8f73ff" spotlightSize={200} flare={false}>
       <AppLink project={p} iconSelector=".card-icon" className="card-link">
         <img className="card-icon" src={p.icon} width="56" height="56" alt="" />
         <div className="card-text">
@@ -66,22 +97,45 @@ function HomeTab({ go }) {
       <Head title="Tech stack" onAll={() => go('skills')} />
       <ul className="tech">{tech.map(([n, src, mono]) => <li key={n}><img className={mono ? 'mono' : ''} src={src} width="28" height="28" alt="" />{n}</li>)}</ul>
       <Head title="Featured projects" onAll={() => go('projects')} />
-      <div className="cards">{featured.slice(0, 4).map(p => <ProjectCard key={p.slug} p={p} />)}</div>
+      <Cards list={top4} />
     </>
   )
 }
 
-function ProjectsTab() {
+function ProjectsTab({ pick }) {
   const [kind, setKind] = useState('app')
+  const root = useRef(null)
+  const was = useRef(kind)
+
+  // Pointing at an app beside the phone finds it inside the phone.
+  useEffect(() => {
+    const p = pick && projects.find(x => x.slug === pick)
+    if (p) setKind(p.kind)
+  }, [pick])
+  useEffect(() => {
+    const card = pick && root.current.querySelector('.picked')
+    if (!card) return
+    const screen = card.closest('.screen')
+    const y = screen.scrollTop + card.getBoundingClientRect().top - screen.getBoundingClientRect().top - screen.clientHeight * 0.3
+    gsap.to(screen, { scrollTop: Math.max(0, Math.min(y, screen.scrollHeight - screen.clientHeight)), duration: reduced() ? 0 : 0.45, ease: 'power3.out', overwrite: true })
+  }, [pick, kind])
+
+  useGSAP(() => {
+    if (was.current === kind) return
+    was.current = kind
+    gsap.matchMedia().add(MOTION_OK, () => {
+      settle(gsap.from('.cards', { x: kind === 'web' ? 60 : -60, opacity: 0, duration: 0.35, ease: 'power3.out', clearProps: 'all' }))
+    })
+  }, { scope: root, dependencies: [kind] })
   return (
-    <>
+    <div ref={root}>
       <Head as="h1" title="Projects" />
       <div className="seg" role="group" aria-label="Kind of project" data-kind={kind}>
         <button aria-pressed={kind === 'app'} onClick={() => setKind('app')}>Mobile apps ({apps.length})</button>
         <button aria-pressed={kind === 'web'} onClick={() => setKind('web')}>Websites ({sites.length})</button>
       </div>
-      <div className="cards">{(kind === 'app' ? apps : sites).map(p => <ProjectCard key={p.slug} p={p} />)}</div>
-    </>
+      <Cards list={kind === 'app' ? apps : sites} pick={pick} />
+    </div>
   )
 }
 
@@ -104,7 +158,7 @@ const ExperienceTab = () => (
   <>
     <Head as="h1" title="Experience" />
     <ul className="did high" aria-label="Career highlights">{highlights.map(h => <li key={h}>{h}</li>)}</ul>
-    <ol className="line">
+    <Timeline>
       {work.map(j => (
         <li key={j.when} className={j.now ? 'now' : ''}>
           <p className="when">{j.when}</p>
@@ -113,7 +167,7 @@ const ExperienceTab = () => (
           <p>{j.text}</p>
         </li>
       ))}
-    </ol>
+    </Timeline>
     <Head title="Study" />
     <ol className="line">{study.map(([t, at, y, more]) => <li key={t}><p className="when">{y}</p><h3>{t}</h3><p className="at">{at}</p>{more && <p>{more}</p>}</li>)}</ol>
     <details className="card train">
@@ -144,7 +198,7 @@ const ContactTab = () => (
 
 const SCREENS = { home: HomeTab, projects: ProjectsTab, skills: SkillsTab, experience: ExperienceTab, contact: ContactTab }
 
-export default function PortfolioApp({ tab, go }) {
+export default function PortfolioApp({ tab, go, pick, drive }) {
   const root = useRef(null)
   const last = useRef(tab)
   const desk = useRef(null)
@@ -158,7 +212,10 @@ export default function PortfolioApp({ tab, go }) {
     const order = tabs.map(t => t[0])
     const dir = Math.sign(order.indexOf(tab) - order.indexOf(last.current))
     last.current = tab
-    root.current.querySelector('.screen').scrollTop = 0
+    const screen = root.current.querySelector('.screen')
+    gsap.killTweensOf(screen)
+    drive.current.hand = false
+    screen.scrollTop = 0
     if (!dir) return
     gsap.matchMedia().add(MOTION_OK, () => {
       settle(gsap.from('.page', { x: 70 * dir, opacity: 0, duration: 0.38, ease: 'power3.out', clearProps: 'all' }))
@@ -220,9 +277,10 @@ export default function PortfolioApp({ tab, go }) {
             </ul>
           )}
         </header>
-        <div className={`page page-${tab}`} key={tab}><Screen go={go} /></div>
+        <div className={`page page-${tab}`} key={tab}><Screen go={go} pick={pick} /></div>
       </div>
-      <nav className="tabbar" aria-label="Sections" inert={atDesk}>
+      <nav className="tabbar" aria-label="Sections" inert={atDesk} style={{ '--i': tabs.findIndex(t => t[0] === tab) }}>
+        <span className="tab-pill" aria-hidden="true" />
         {tabs.map(([id, label, icon]) => (
           <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>
             <Icon name={icon} fill={tab === id && id === 'home'} />{label}
