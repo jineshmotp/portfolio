@@ -1,6 +1,6 @@
 'use client';
 
-import { Children, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Children, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -13,19 +13,53 @@ const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffec
 const SCRUB_SPAN = 0.5;
 const RISE_MASK = 'inset(-1em -1em -0.15em -1em)';
 
-const clampToScroll = position =>
+type RevealSplit = 'words' | 'chars' | 'lines';
+type RevealEffect = 'fade' | 'rise' | 'flip' | 'scale';
+type RevealMode = 'scrub' | 'enter';
+
+interface ScrollRevealProps {
+  children: ReactNode;
+  scrollContainerRef?: RefObject<HTMLElement | null>;
+  enableBlur?: boolean;
+  baseOpacity?: number;
+  baseRotation?: number;
+  blurStrength?: number;
+  baseOffset?: number;
+  stagger?: number;
+  smoothing?: number;
+  splitBy?: RevealSplit;
+  effect?: RevealEffect;
+  mode?: RevealMode;
+  duration?: number;
+  highlightColor?: string;
+  containerClassName?: string;
+  textClassName?: string;
+  rotationEnd?: string;
+  wordAnimationEnd?: string;
+}
+
+interface RevealLook {
+  effect: RevealEffect;
+  masked: boolean;
+  baseOpacity: number;
+  blur: number;
+  offset: number;
+  highlightColor: string;
+}
+
+const clampToScroll = (position: string) =>
   typeof position === 'string' && !position.startsWith('clamp(') ? `clamp(${position})` : position;
 
-const clamp01 = value => Math.min(Math.max(value, 0), 1);
-const smooth = value => value * value * (3 - 2 * value);
-const easeOut = value => 1 - Math.pow(1 - value, 3);
-const easeBack = (value, overshoot) => {
+const clamp01 = (value: number) => Math.min(Math.max(value, 0), 1);
+const smooth = (value: number) => value * value * (3 - 2 * value);
+const easeOut = (value: number) => 1 - Math.pow(1 - value, 3);
+const easeBack = (value: number, overshoot: number) => {
   const shifted = value - 1;
   return 1 + (overshoot + 1) * shifted * shifted * shifted + overshoot * shifted * shifted;
 };
-const glowAt = t => (t <= 0 || t >= 1 ? 0 : t < 0.35 ? smooth(t / 0.35) : 1 - smooth((t - 0.35) / 0.65));
+const glowAt = (t: number) => (t <= 0 || t >= 1 ? 0 : t < 0.35 ? smooth(t / 0.35) : 1 - smooth((t - 0.35) / 0.65));
 
-const paintPiece = (piece, t, look) => {
+const paintPiece = (piece: HTMLElement, t: number, look: RevealLook) => {
   let reveal = t;
   let fadeIn = t;
   let motion = '';
@@ -78,9 +112,9 @@ const ScrollReveal = ({
   textClassName = '',
   rotationEnd = 'bottom bottom',
   wordAnimationEnd = 'bottom bottom'
-}) => {
-  const containerRef = useRef(null);
-  const textRef = useRef(null);
+}: ScrollRevealProps) => {
+  const containerRef = useRef<HTMLHeadingElement>(null);
+  const textRef = useRef<HTMLSpanElement>(null);
 
   const text = useMemo(() => {
     const parts = Children.toArray(children);
@@ -119,13 +153,13 @@ const ScrollReveal = ({
     if (scrollContainerRef && !scrollContainerRef.current) return;
 
     const scroller = scrollContainerRef?.current || window;
-    const wrappers = Array.from(el.querySelectorAll('.scroll-reveal-word'));
-    const pieces = wrappers.length ? Array.from(el.querySelectorAll('.scroll-reveal-piece')) : [textEl];
+    const wrappers = Array.from(el.querySelectorAll<HTMLElement>('.scroll-reveal-word'));
+    const pieces = wrappers.length ? Array.from(el.querySelectorAll<HTMLElement>('.scroll-reveal-piece')) : [textEl];
     const viewportHeight = () => (scroller instanceof HTMLElement ? scroller.clientHeight : window.innerHeight);
     const scrub = smoothing > 0 ? smoothing : true;
     const span = mode === 'enter' ? Math.max(0.05, duration) : SCRUB_SPAN;
     const gap = Math.max(0, stagger);
-    const look = {
+    const look: RevealLook = {
       effect,
       masked: effect === 'rise' && wrappers.length > 0,
       baseOpacity,

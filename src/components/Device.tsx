@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 const clock = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
 /* A phone body on wide screens. On real phones the frame disappears and the
    content simply is the screen. */
-export default function Device({ children, className = '' }) {
+export default function Device({ children, className = '' }: { children: ReactNode; className?: string }) {
   const [time, setTime] = useState(clock)
   useEffect(() => {
     const t = setInterval(() => setTime(clock()), 15000)

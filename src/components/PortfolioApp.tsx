@@ -1,16 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
-import Icon from './Icon.jsx'
-import { AppLink } from './Launch.jsx'
-import Launcher from './Launcher.jsx'
-import Coverflow from './Coverflow.jsx'
-import Landscape from './Landscape.jsx'
-import FaceMeasure from './FaceMeasure.jsx'
-import CountUp from './reactbits/CountUp.jsx'
-import SpotlightCard from './reactbits/SpotlightCard.jsx'
-import { featured, projects } from '../data/projects.js'
-import { profile, work, skills, study, about, delivered, highlights, training, services, interests } from '../data/profile.js'
-import { at } from '../data/site.js'
-import { gsap, useGSAP, MOTION_OK, reduced, settle } from '../lib.js'
+import { useEffect, useRef, useState, type ComponentType, type CSSProperties } from 'react'
+import Icon, { type IconName } from './Icon.tsx'
+import { AppLink } from './Launch.tsx'
+import Launcher from './Launcher.tsx'
+import Coverflow from './Coverflow.tsx'
+import Landscape from './Landscape.tsx'
+import FaceMeasure from './FaceMeasure.tsx'
+import CountUp from './reactbits/CountUp.tsx'
+import SpotlightCard from './reactbits/SpotlightCard.tsx'
+import { featured, projects, type Project } from '../data/projects.ts'
+import { profile, work, skills, study, about, delivered, highlights, training, services, interests } from '../data/profile.ts'
+import { at } from '../data/site.ts'
+import { gsap, useGSAP, MOTION_OK, reduced, settle } from '../lib.ts'
+import type { Drive, Go, Kind, Link, TabId } from '../types.ts'
 import react from '../icons/react.svg'
 import typescript from '../icons/typescript.svg'
 import redux from '../icons/redux.svg'
@@ -20,22 +21,25 @@ import apple from '../icons/apple.svg'
 
 const apps = projects.filter(p => p.kind === 'app')
 const sites = projects.filter(p => p.kind === 'web')
-const tech = [['React Native', react], ['TypeScript', typescript], ['Redux', redux], ['Expo', expo, 1], ['Android', android], ['iOS', apple, 1]]
-export const tabs = [['home', 'Home', 'home'], ['projects', 'Projects', 'layers'], ['skills', 'Skills', 'code'], ['experience', 'Experience', 'work'], ['contact', 'Contact', 'mail']]
+const tech: [name: string, src: string, mono?: boolean][] = [['React Native', react], ['TypeScript', typescript], ['Redux', redux], ['Expo', expo, true], ['Android', android], ['iOS', apple, true]]
+export const tabs: [id: TabId, label: string, icon: IconName][] = [['home', 'Home', 'home'], ['projects', 'Projects', 'layers'], ['skills', 'Skills', 'code'], ['experience', 'Experience', 'work'], ['contact', 'Contact', 'mail']]
+
+// A saved or scrolled-to name, or Home when it is not one of the tabs.
+export const toTab = (id: string | null): TabId => tabs.find(t => t[0] === id)?.[0] ?? 'home'
 
 const top4 = featured.slice(0, 4)
 
-const Chips = ({ of }) => <ul className="chips">{of.map(t => <li key={t}>{t}</li>)}</ul>
+const Chips = ({ of }: { of: string[] }) => <ul className="chips">{of.map(t => <li key={t}>{t}</li>)}</ul>
 
 // The window scrolls on phones, the phone's own screen scrolls on wide pages.
-const scrollerOf = el => (window.matchMedia('(min-width: 1000px)').matches ? el.closest('.screen') : window)
+const scrollerOf = (el: HTMLElement) => (window.matchMedia('(min-width: 1000px)').matches ? el.closest('.screen')! : window)
 
 /* Cards whose screenshots rise out of their pocket as you scroll to them. */
-function Cards({ list, pick }) {
-  const root = useRef(null)
+function Cards({ list, pick }: { list: Project[]; pick?: string | null }) {
+  const root = useRef<HTMLDivElement>(null)
   useGSAP(() => {
     gsap.matchMedia().add(MOTION_OK, () => {
-      gsap.utils.toArray('.card-shot').forEach(s => gsap.from(s, {
+      gsap.utils.toArray<HTMLElement>('.card-shot').forEach(s => gsap.from(s, {
         y: 28, ease: 'none', scrollTrigger: { trigger: s.closest('.card'), scroller: scrollerOf(s), start: 'top bottom', end: 'top 45%', scrub: true }
       }))
     })
@@ -43,7 +47,7 @@ function Cards({ list, pick }) {
   return <div className="cards" ref={root}>{list.map(p => <ProjectCard key={p.slug} p={p} picked={pick === p.slug} />)}</div>
 }
 
-function ProjectCard({ p, picked }) {
+function ProjectCard({ p, picked }: { p: Project; picked: boolean }) {
   return (
     <SpotlightCard className={`card ${picked ? 'picked' : ''}`} spotlightColor="#8f73ff" spotlightSize={200} flare={false}>
       <AppLink project={p} iconSelector=".card-icon" className="card-link">
@@ -60,11 +64,13 @@ function ProjectCard({ p, picked }) {
   )
 }
 
-const Head = ({ title, onAll, as: H = 'h2' }) => (
+const Head = ({ title, onAll, as: H = 'h2' }: { title: string; onAll?: () => void; as?: 'h1' | 'h2' }) => (
   <div className="head"><H>{title}</H>{onAll && <button onClick={onAll}>View all<span className="sr"> in {title}</span></button>}</div>
 )
 
-function HomeTab({ go }) {
+interface ScreenProps { go: Go; pick: string | null }
+
+function HomeTab({ go }: ScreenProps) {
   return (
     <>
       <div className="hero">
@@ -96,9 +102,9 @@ function HomeTab({ go }) {
   )
 }
 
-function ProjectsTab({ pick }) {
-  const [kind, setKind] = useState('app')
-  const root = useRef(null)
+function ProjectsTab({ pick }: ScreenProps) {
+  const [kind, setKind] = useState<Kind>('app')
+  const root = useRef<HTMLDivElement>(null)
   const was = useRef(kind)
 
   // Pointing at an app beside the phone finds it inside the phone.
@@ -107,9 +113,9 @@ function ProjectsTab({ pick }) {
     if (p) setKind(p.kind)
   }, [pick])
   useEffect(() => {
-    const card = pick && root.current.querySelector('.picked')
+    const card = pick && root.current!.querySelector('.picked')
     if (!card) return
-    const screen = card.closest('.screen')
+    const screen = card.closest('.screen')!
     const y = screen.scrollTop + card.getBoundingClientRect().top - screen.getBoundingClientRect().top - screen.clientHeight * 0.3
     gsap.to(screen, { scrollTop: Math.max(0, Math.min(y, screen.scrollHeight - screen.clientHeight)), duration: reduced() ? 0 : 0.45, ease: 'power3.out', overwrite: true })
   }, [pick, kind])
@@ -174,7 +180,7 @@ const ExperienceTab = () => (
 /* On phones the portrait steps out in front of the sunrise here. On wide pages it
    steps out of the phone instead. */
 function Sunrise() {
-  const root = useRef(null)
+  const root = useRef<HTMLDivElement>(null)
   useGSAP(() => {
     gsap.matchMedia().add(MOTION_OK, () => {
       settle(gsap.timeline({ defaults: { ease: 'power3.out' } })
@@ -185,13 +191,16 @@ function Sunrise() {
   return <div className="rise" ref={root} aria-hidden="true"><Landscape /><img className="rise-me" src={at('img/me/cutout.webp')} width="760" height="1062" alt="" /></div>
 }
 
+const reach: [name: string, text: string, href: string, icon: IconName][] = [['Call', profile.phone, profile.tel, 'call'], ['WhatsApp', 'Send a message', profile.whatsapp, 'chat'], ['Email', profile.email, `mailto:${profile.email}`, 'mail'], ['Resume', 'Open the PDF', profile.resume, 'down']]
+const menuLinks: Link[] = [['Resume', profile.resume], ['WhatsApp', profile.whatsapp], ...profile.links, ...interests]
+
 const ContactTab = () => (
   <>
     <Sunrise />
     <Head as="h1" title="Contact" />
     <p className="pitch wide">Have an app in mind? Call, message or write.</p>
     <div className="cards">
-      {[['Call', profile.phone, profile.tel, 'call'], ['WhatsApp', 'Send a message', profile.whatsapp, 'chat'], ['Email', profile.email, `mailto:${profile.email}`, 'mail'], ['Resume', 'Open the PDF', profile.resume, 'down']].map(([t, d, href, icon]) => {
+      {reach.map(([t, d, href, icon]) => {
         const inner = <><span className="tile"><Icon name={icon} /></span><span><b>{t}</b>{d}</span></>
         return <a key={t} href={href} className="card reach">{inner}</a>
       })}
@@ -205,12 +214,12 @@ const ContactTab = () => (
   </>
 )
 
-const SCREENS = { home: HomeTab, projects: ProjectsTab, skills: SkillsTab, experience: ExperienceTab, contact: ContactTab }
+const SCREENS: Record<TabId, ComponentType<ScreenProps>> = { home: HomeTab, projects: ProjectsTab, skills: SkillsTab, experience: ExperienceTab, contact: ContactTab }
 
-export default function PortfolioApp({ tab, go, pick, drive }) {
-  const root = useRef(null)
+export default function PortfolioApp({ tab, go, pick, drive }: ScreenProps & { tab: TabId; drive: Drive }) {
+  const root = useRef<HTMLDivElement>(null)
   const last = useRef(tab)
-  const desk = useRef(null)
+  const desk = useRef<HTMLDivElement>(null)
   const [menu, setMenu] = useState(false)
   // First visit: the phone shows its home screen, then opens this app.
   const [atDesk, setAtDesk] = useState(() => !reduced() && !sessionStorage.getItem('opened'))
@@ -221,7 +230,7 @@ export default function PortfolioApp({ tab, go, pick, drive }) {
     const order = tabs.map(t => t[0])
     const dir = Math.sign(order.indexOf(tab) - order.indexOf(last.current))
     last.current = tab
-    const screen = root.current.querySelector('.screen')
+    const screen = root.current!.querySelector('.screen')!
     gsap.killTweensOf(screen)
     drive.current.hand = false
     screen.scrollTop = 0
@@ -237,8 +246,8 @@ export default function PortfolioApp({ tab, go, pick, drive }) {
     gsap.fromTo('.me-icon i', { scale: 1 }, { scale: 0.84, duration: 0.16, repeat: 1, yoyo: true, delay: 1.75 })
     const auto = setTimeout(() => openApp(), 2100)
     const stop = () => clearTimeout(auto)
-    desk.current.addEventListener('pointerdown', stop)
-    desk.current.addEventListener('focusin', stop)
+    desk.current!.addEventListener('pointerdown', stop)
+    desk.current!.addEventListener('focusin', stop)
     return stop
   }, { scope: root })
 
@@ -246,13 +255,13 @@ export default function PortfolioApp({ tab, go, pick, drive }) {
     sessionStorage.setItem('opened', '1')
     setAtDesk(false)
     if (reduced()) return void gsap.set(desk.current, { autoAlpha: 0 })
-    const box = desk.current.getBoundingClientRect()
-    const r = desk.current.querySelector('.me-icon i').getBoundingClientRect()
+    const box = desk.current!.getBoundingClientRect()
+    const r = desk.current!.querySelector('.me-icon i')!.getBoundingClientRect()
     gsap.set(desk.current, { transformOrigin: `${r.left + r.width / 2 - box.left}px ${r.top + r.height / 2 - box.top}px` })
     const tl = gsap.timeline()
       .to(desk.current, { scale: 5, autoAlpha: 0, duration: 0.55, ease: 'power2.in' })
       .set(desk.current, { scale: 1 })
-    if (root.current.querySelector('.page-home')) tl.from('.page-home .hero > *:not(.hero-photo), .page-home .stats li, .page-home .tech li', { y: 24, opacity: 0, duration: 0.45, stagger: 0.035, ease: 'power3.out', clearProps: 'all' }, 0.4)
+    if (root.current!.querySelector('.page-home')) tl.from('.page-home .hero > *:not(.hero-photo), .page-home .stats li, .page-home .tech li', { y: 24, opacity: 0, duration: 0.45, stagger: 0.035, ease: 'power3.out', clearProps: 'all' }, 0.4)
       .from('.page-home .hero-photo img', { y: 50, opacity: 0, duration: 0.7, ease: 'power3.out', clearProps: 'all' }, 0.45)
     settle(tl)
   })
@@ -264,10 +273,10 @@ export default function PortfolioApp({ tab, go, pick, drive }) {
 
   useEffect(() => {
     if (!menu) return
-    const esc = e => {
+    const esc = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
       setMenu(false)
-      root.current.querySelector('.burger').focus()
+      root.current!.querySelector<HTMLElement>('.burger')!.focus()
     }
     window.addEventListener('keydown', esc)
     return () => window.removeEventListener('keydown', esc)
@@ -282,13 +291,13 @@ export default function PortfolioApp({ tab, go, pick, drive }) {
           <button className="burger" aria-label={menu ? 'Close menu' : 'Open menu'} aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name={menu ? 'close' : 'menu'} size={26} /></button>
           {menu && (
             <ul className="menu">
-              {[['Resume', profile.resume], ['WhatsApp', profile.whatsapp], ...profile.links, ...interests].map(([n, u]) => <li key={n}><a href={u} target="_blank" rel="noreferrer">{n}</a></li>)}
+              {menuLinks.map(([n, u]) => <li key={n}><a href={u} target="_blank" rel="noreferrer">{n}</a></li>)}
             </ul>
           )}
         </header>
         <div className={`page page-${tab}`} key={tab}><Screen go={go} pick={pick} /></div>
       </div>
-      <nav className="tabbar" aria-label="Sections" inert={atDesk} style={{ '--i': tabs.findIndex(t => t[0] === tab) }}>
+      <nav className="tabbar" aria-label="Sections" inert={atDesk} style={{ '--i': tabs.findIndex(t => t[0] === tab) } as CSSProperties}>
         <span className="tab-pill" aria-hidden="true" />
         {tabs.map(([id, label, icon]) => (
           <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>

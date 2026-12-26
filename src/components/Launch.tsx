@@ -1,19 +1,24 @@
-import { createContext, useCallback, useContext, useRef } from 'react'
+import { createContext, useCallback, useContext, useRef, type ComponentPropsWithoutRef, type MouseEvent, type ReactNode } from 'react'
 import { useLocation } from 'wouter'
-import { at } from '../data/site.js'
-import { gsap, reduced, settle } from '../lib.js'
+import { at } from '../data/site.ts'
+import { gsap, reduced, settle } from '../lib.ts'
+import type { Project } from '../data/projects.ts'
 
-const LaunchContext = createContext({})
+interface Launch {
+  launch: (project: Project, from: Element | null) => void
+  close: (project: Project) => void
+}
+const LaunchContext = createContext<Launch>({ launch() {}, close() {} })
 
 /* Opening a project looks like launching an app: the icon grows into a splash
    screen in the app's colour, the page changes behind it, the splash clears. */
-export function LaunchProvider({ children }) {
-  const splash = useRef(null)
-  const image = useRef(null)
+export function LaunchProvider({ children }: { children: ReactNode }) {
+  const splash = useRef<HTMLDivElement>(null)
+  const image = useRef<HTMLImageElement>(null)
   const busy = useRef(false)
   const [here, navigate] = useLocation()
 
-  const launch = useCallback((project, from) => {
+  const launch = useCallback((project: Project, from: Element | null) => {
     const to = `/apps/${project.slug}/`
     if (busy.current) return
     if (here === '/') sessionStorage.setItem('home-scroll', String(window.scrollY))
@@ -24,7 +29,7 @@ export function LaunchProvider({ children }) {
     const w = document.documentElement.clientWidth
     const h = window.innerHeight
     const size = 112
-    image.current.src = project.icon
+    image.current!.src = project.icon
     // Slow phones and busy tabs can hold the animation back: change the page anyway.
     let gone = false
     const go = () => { if (!gone) { gone = true; clearTimeout(late); navigate(to) } }
@@ -46,15 +51,15 @@ export function LaunchProvider({ children }) {
   }, [here, navigate])
 
   /* Going back closes the app: its splash shrinks into the icon it came from. */
-  const close = useCallback(project => {
+  const close = useCallback((project: Project) => {
     if (busy.current) return
     if (reduced()) return navigate('/')
     busy.current = true
     const w = document.documentElement.clientWidth
     const h = window.innerHeight
     const size = 112
-    image.current.src = project.icon
-    const from = document.querySelector('.p-icon').getBoundingClientRect()
+    image.current!.src = project.icon
+    const from = document.querySelector('.p-icon')!.getBoundingClientRect()
     gsap.set(splash.current, { display: 'block', opacity: 0, backgroundColor: project.color, clipPath: 'inset(0px 0px 0px 0px round 0px)' })
     gsap.set(image.current, { x: from.left, y: from.top, width: size, height: size, scale: from.width / size, transformOrigin: '0 0' })
     settle(gsap.timeline({ onComplete: leave })
@@ -64,7 +69,7 @@ export function LaunchProvider({ children }) {
     function leave() {
       navigate('/')
       setTimeout(() => {
-        const icon = [...document.querySelectorAll(`[data-app="${project.slug}"] img`)].find(el => {
+        const icon = [...document.querySelectorAll<HTMLImageElement>(`[data-app="${project.slug}"] img`)].find(el => {
           const r = el.getBoundingClientRect()
           return !el.closest('[inert], .card-shot') && r.width > 20 && r.top > 0 && r.bottom < h && r.left > 0 && r.right < w
         })
@@ -90,9 +95,13 @@ export function LaunchProvider({ children }) {
 
 /* A normal link to the project, so it can be shared, opened in a tab or
    followed by keyboard. Plain clicks get the launch. */
-export function AppLink({ project, children, iconSelector = 'img', ...rest }) {
+interface AppLinkProps extends ComponentPropsWithoutRef<'a'> {
+  project: Project
+  iconSelector?: string // what the splash grows out of
+}
+export function AppLink({ project, children, iconSelector = 'img', ...rest }: AppLinkProps) {
   const { launch } = useContext(LaunchContext)
-  const onClick = e => {
+  const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return
     e.preventDefault()
     launch(project, e.currentTarget.querySelector(iconSelector) || e.currentTarget)
@@ -100,9 +109,9 @@ export function AppLink({ project, children, iconSelector = 'img', ...rest }) {
   return <a href={at(`apps/${project.slug}/`)} data-app={project.slug} onClick={onClick} {...rest}>{children}</a>
 }
 
-export function BackLink({ project, children }) {
+export function BackLink({ project, children }: { project: Project; children: ReactNode }) {
   const { close } = useContext(LaunchContext)
-  const onClick = e => {
+  const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return
     e.preventDefault()
     close(project)

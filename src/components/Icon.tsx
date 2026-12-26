@@ -15,7 +15,9 @@ const D = {
   share: 'M12 15V4M8 7.500 12 3.500l4 4M6 11H5v9.500h14V11h-1',
   pin: 'M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21zM12 7.500v4M10 9.500h4'
 }
-export default function Icon({ name, size = 22, fill }) {
+export type IconName = keyof typeof D
+
+export default function Icon({ name, size = 22, fill }: { name: IconName; size?: number; fill?: boolean }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} fill={fill ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={D[name]} />

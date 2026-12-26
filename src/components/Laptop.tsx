@@ -1,5 +1,7 @@
+import type { ReactNode } from 'react'
+
 /* A laptop for the websites, the way the phone is for the apps. */
-export default function Laptop({ title, children }) {
+export default function Laptop({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <div className="laptop">
       <div className="lid">

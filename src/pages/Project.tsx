@@ -1,15 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
-import Device from '../components/Device.jsx'
-import Laptop from '../components/Laptop.jsx'
-import Icon from '../components/Icon.jsx'
-import { AppLink, BackLink } from '../components/Launch.jsx'
-import { projects } from '../data/projects.js'
-import { profile } from '../data/profile.js'
-import { gsap, useGSAP, MOTION_OK, reduced, settle } from '../lib.js'
+import { useEffect, useRef, useState, type CSSProperties, type UIEvent } from 'react'
+import Device from '../components/Device.tsx'
+import Laptop from '../components/Laptop.tsx'
+import Icon from '../components/Icon.tsx'
+import { AppLink, BackLink } from '../components/Launch.tsx'
+import { projects, type Project as ProjectData } from '../data/projects.ts'
+import { profile } from '../data/profile.ts'
+import { gsap, useGSAP, MOTION_OK, reduced, settle } from '../lib.ts'
 
-export default function Project({ project: p }) {
-  const root = useRef(null)
-  const reel = useRef(null)
+export default function Project({ project: p }: { project: ProjectData }) {
+  const root = useRef<HTMLElement>(null)
+  const reel = useRef<HTMLDivElement>(null)
   const [at, setAt] = useState(0)
   const [said, setSaid] = useState('')
   const next = projects[(projects.indexOf(p) + 1) % projects.length]
@@ -32,7 +32,7 @@ export default function Project({ project: p }) {
     })
   }, { scope: root })
 
-  const turn = n => reel.current.scrollTo({ left: (at + n) * reel.current.clientWidth, behavior: reduced() ? 'auto' : 'smooth' })
+  const turn = (n: number) => reel.current!.scrollTo({ left: (at + n) * reel.current!.clientWidth, behavior: reduced() ? 'auto' : 'smooth' })
 
   // The phone's own share sheet where there is one, otherwise copy the address.
   const share = async () => {
@@ -42,7 +42,7 @@ export default function Project({ project: p }) {
       await navigator.clipboard.writeText(url)
       setSaid('Link copied')
     } catch (e) {
-      if (e.name !== 'AbortError') setSaid(url)
+      if (!(e instanceof Error && e.name === 'AbortError')) setSaid(url)
     }
   }
 
@@ -51,7 +51,7 @@ export default function Project({ project: p }) {
       {p.shots.map((s, n) => <li key={s.src}><img src={s.src} width={s.w} height={s.h} alt={`${p.name}, screen ${n + 1}`} /></li>)}
     </ul>
   )
-  const follow = e => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))
+  const follow = (e: UIEvent<HTMLDivElement>) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))
   const turner = p.shots.length > 1 && (
     <div className="turn">
       <button aria-label="Previous screen" disabled={at === 0} onClick={() => turn(-1)}><Icon name="back" size={22} /></button>
@@ -60,7 +60,7 @@ export default function Project({ project: p }) {
     </div>
   )
   return (
-    <main id="main" tabIndex={-1} className={`project ${p.phone ? '' : 'is-web'}`} ref={root} style={{ '--c': p.color, '--dw': `${dw}px`, '--dh': `${dh}px` }}>
+    <main id="main" tabIndex={-1} className={`project ${p.phone ? '' : 'is-web'}`} ref={root} style={{ '--c': p.color, '--dw': `${dw}px`, '--dh': `${dh}px` } as CSSProperties}>
       <div className="p-text">
         <BackLink project={p}><Icon name="back" size={20} />Back</BackLink>
         <img className="p-icon" src={p.icon} width="96" height="96" alt="" />

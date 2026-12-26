@@ -1,8 +1,17 @@
-import { bySlug } from './projects.js'
-import { site, at } from './site.js'
+import { bySlug } from './projects.ts'
+import { site, at } from './site.ts'
+import type { Link } from '../types.ts'
+
+interface Job { title: string; at: string; url?: string; place: string; when: string; now?: boolean; text: string }
 
 const first = 'Jinesh'
 const last = 'Maniyanthottil'
+
+const links: Link[] = [
+  ['LinkedIn', 'https://www.linkedin.com/in/jinesh-panamanna-5b7911112/'],
+  ['Instagram', 'https://www.instagram.com/jineshmotp/'],
+  ['Facebook', 'https://www.facebook.com/profile.php?id=100002320965723']
+]
 
 export const profile = {
   first, last, name: `${first} ${last}`,
@@ -14,15 +23,11 @@ export const profile = {
   tel: 'tel:+917907956900',
   whatsapp: 'https://wa.me/917907956900',
   resume: at('Jinesh-M-Resume.pdf'),
-  links: [
-    ['LinkedIn', 'https://www.linkedin.com/in/jinesh-panamanna-5b7911112/'],
-    ['Instagram', 'https://www.instagram.com/jineshmotp/'],
-    ['Facebook', 'https://www.facebook.com/profile.php?id=100002320965723']
-  ]
+  links
 }
 
 // Hero phrases, each tied to the apps it describes.
-const allUses = [
+const allUses: [phrase: string, slugs: string[]][] = [
   ['booking a gym', ['fitzpa']],
   ['finding a home', ['nearluk', 'shasonline']],
   ['skipping the queue', ['quezone']],
@@ -36,7 +41,7 @@ const allUses = [
 export const uses = allUses.filter(([, slugs]) => slugs.some(s => bySlug[s]))
 
 // Newest first, from the resume. `text` adds a little from the old site.
-export const work = [
+export const work: Job[] = [
   { title: 'React, React Native and AI developer', at: 'Aimtechmedia, freelance', place: 'Remote', when: 'August 2025 to now', now: true, text: 'I design, develop and release mobile and web apps, advise on mobile app projects, and run the social media marketing for app launches.' },
   { title: 'Full stack developer', at: 'EPOS Guru Pvt Ltd', place: 'Hyderabad, Telangana', when: 'December 2024 to July 2025', text: 'Designed, developed and deployed applications, integrated back-end APIs in Python Django, managed the AWS servers, and coordinated with teams on GitHub.' },
   { title: 'React Native developer', at: 'Unic Sol India Pvt Ltd', url: 'https://unicsol.com/', place: 'Hyderabad, Telangana', when: 'December 2023 to November 2024', text: 'Developed and deployed mobile apps, NearLuk among them, coordinated with teams and managed the GitHub repositories.' },
@@ -55,7 +60,7 @@ export const highlights = [
   'Remote teams coordinated across time zones'
 ]
 
-export const skills = [
+export const skills: [group: string, items: string][] = [
   ['Mobile', 'React Native, TypeScript, Redux, GraphQL, REST API, AWS Amplify DataStore, Unit testing, Figma, Expo, Ionic 1'],
   ['Cloud and back end', 'Firebase, FCM, AWS EC2, AWS RDS, AWS S3'],
   ['AI and data', 'NLP, Machine learning algorithms, Python, TensorFlow'],
@@ -66,14 +71,14 @@ export const skills = [
 ]
 
 // [title, place, years, extra from the old site]
-export const study = [
+export const study: [title: string, place: string, years: string, more?: string][] = [
   ['Master’s in Artificial Intelligence', 'Warsaw University of Technology, Warsaw, Poland', '2021 to 2023', 'Thesis on predicting online shopping purchases with a hybrid model. Also built a sentence emotion model and a fruit quality checker.'],
   ['B.Tech in Computer Science and Engineering', 'Nehru College of Engineering and Research Centre, Thrissur', '2012 to 2015'],
   ['Diploma in Computer Engineering', 'Institute of Printing Technology and Government Polytechnic College, Kerala', 'Completed in 2012', 'Secretary of the computer engineering students’ association, and first prize in C debugging.']
 ]
 
 // From the old site. The resume does not list these.
-export const training = [
+export const training: [title: string, place: string, year: string][] = [
   ['AI with Python', 'Spectrum Softech Solutions, Kochi', '2020'],
   ['Machine Learning, Data Science and Deep Learning with Python', 'Udemy', '2020'],
   ['React and Django Full Stack', 'Udemy', '2020'],
@@ -84,13 +89,13 @@ export const training = [
 ]
 
 export const services = ['Mobile app development', 'Play Store and App Store releases', 'Mobile app consulting', 'Social media marketing']
-export const interests = [
+export const interests: Link[] = [
   ['My pencil drawings', 'https://varaofficial.blogspot.com/'],
   ['My poems in Malayalam', 'https://appoppanthadiofficial.blogspot.com/']
 ]
 
 // The journey, in order, for the wide page.
-export const stops = [
+export const stops: [place: string, what: string][] = [
   ['Palakkad', 'Started with Ionic'],
   ['Kochi', 'Moved to React Native'],
   ['Warsaw', 'Studied AI'],

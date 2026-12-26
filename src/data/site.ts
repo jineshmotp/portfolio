@@ -5,4 +5,4 @@ export const site = 'https://jineshmotp.github.io/portfolio'
 // '/portfolio/' here, '/' for a bare domain. Vite, the router and every
 // picture and link follow it.
 export const base = new URL(site).pathname.replace(/\/*$/, '/')
-export const at = path => base + path.replace(/^\/+/, '')
+export const at = (path: string) => base + path.replace(/^\/+/, '')

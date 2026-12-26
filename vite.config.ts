@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import { base } from './src/data/site.js'
+import { base } from './src/data/site.ts'
 import { home, noscript } from './scripts/head.mjs'
 
 export default defineConfig({

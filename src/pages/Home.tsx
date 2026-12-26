@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import Device from '../components/Device.jsx'
-import PortfolioApp, { tabs } from '../components/PortfolioApp.jsx'
-import RotatingText from '../components/reactbits/RotatingText.jsx'
-import ScrollReveal from '../components/reactbits/ScrollReveal.jsx'
-import Travel from '../components/Travel.jsx'
-import Landscape from '../components/Landscape.jsx'
-import { AppLink } from '../components/Launch.jsx'
-import { projects } from '../data/projects.js'
-import { profile, uses, delivered, stops } from '../data/profile.js'
-import { gsap, useGSAP, ScrollTrigger, MOTION_OK, reduced, settle, useFrames } from '../lib.js'
+import Device from '../components/Device.tsx'
+import PortfolioApp, { toTab } from '../components/PortfolioApp.tsx'
+import RotatingText from '../components/reactbits/RotatingText.tsx'
+import ScrollReveal from '../components/reactbits/ScrollReveal.tsx'
+import Travel, { type TravelHandle } from '../components/Travel.tsx'
+import Landscape from '../components/Landscape.tsx'
+import { AppLink } from '../components/Launch.tsx'
+import { projects } from '../data/projects.ts'
+import { profile, uses, delivered, stops } from '../data/profile.ts'
+import { gsap, useGSAP, ScrollTrigger, MOTION_OK, reduced, settle, useFrames } from '../lib.ts'
+import type { Drive, Go } from '../types.ts'
 
 const WIDE = '(min-width: 1000px)'
 const take = 'I take an app from the first screen to the Play Store and App Store. When it needs a model, I can train one too: my master’s is in Artificial Intelligence.'
@@ -17,17 +18,17 @@ const phrases = uses.map(u => u[0])
 /* On wide screens the page scrolls past five short statements while the phone
    stays put and opens the matching tab. On phones only the app is shown. */
 export default function Home() {
-  const root = useRef(null)
-  const travel = useRef(null)
+  const root = useRef<HTMLElement>(null)
+  const travel = useRef<TravelHandle>(null)
   const hold = useRef(0)
   const [calm] = useState(reduced)
   const still = !useFrames() || calm
-  const [tab, setTab] = useState(() => sessionStorage.getItem('tab') || 'home')
+  const [tab, setTab] = useState(() => toTab(sessionStorage.getItem('tab')))
 
-  const [pick, setPick] = useState(null)
+  const [pick, setPick] = useState<string | null>(null)
   // How far the page has read into the open tab. The phone scrolls along until
   // the visitor scrolls it by hand.
-  const drive = useRef({ tab, y: 0, hand: false })
+  const drive: Drive = useRef({ tab, y: 0, hand: false })
   drive.current.tab = tab
 
   useEffect(() => { sessionStorage.setItem('tab', tab) }, [tab])
@@ -45,9 +46,9 @@ export default function Home() {
   useGSAP(() => {
     if (!still) return
     gsap.matchMedia().add(WIDE, () => {
-      gsap.utils.toArray('.say').forEach(s => ScrollTrigger.create({
+      gsap.utils.toArray<HTMLElement>('.say').forEach(s => ScrollTrigger.create({
         trigger: s, start: 'top 55%', end: 'bottom 55%',
-        onToggle: self => { if (self.isActive && Date.now() > hold.current) setTab(s.id) }
+        onToggle: self => { if (self.isActive && Date.now() > hold.current) setTab(toTab(s.id)) }
       }))
     })
   }, { scope: root, dependencies: [still], revertOnUpdate: true })
@@ -58,11 +59,11 @@ export default function Home() {
   useGSAP(() => {
     const mm = gsap.matchMedia()
     mm.add(`${WIDE} and ${MOTION_OK}`, () => {
-      const screen = root.current.querySelector('.screen')
+      const screen = root.current!.querySelector('.screen')!
       const byHand = () => { drive.current.hand = true; gsap.killTweensOf(screen) }
       const events = ['wheel', 'pointerdown', 'keydown']
       events.forEach(e => screen.addEventListener(e, byHand, { passive: true }))
-      gsap.utils.toArray('.say').forEach(s => ScrollTrigger.create({
+      gsap.utils.toArray<HTMLElement>('.say').forEach(s => ScrollTrigger.create({
         trigger: s, start: 'top top', end: 'bottom 55%',
         onUpdate: self => {
           const d = drive.current
@@ -92,24 +93,24 @@ export default function Home() {
   useGSAP(() => {
     if (still) return
     gsap.matchMedia().add(WIDE, () => {
-      const phone = root.current.querySelector('.hold')
-      const icons = gsap.utils.toArray('.grid li')
-      const x = li => phone.offsetLeft + phone.offsetWidth / 2 - li.offsetLeft - li.offsetWidth / 2
+      const phone = root.current!.querySelector<HTMLElement>('.hold')!
+      const icons = gsap.utils.toArray<HTMLElement>('.grid li')
+      const x = (li: HTMLElement) => phone.offsetLeft + phone.offsetWidth / 2 - li.offsetLeft - li.offsetWidth / 2
       gsap.from(icons, {
-        x: (i, li) => x(li), y: i => (i % 9 - 4) * 34, rotation: i => (i % 2 ? 50 : -50), scale: 0.7,
+        x: (_, li) => x(li), y: i => (i % 9 - 4) * 34, rotation: i => (i % 2 ? 50 : -50), scale: 0.7,
         ease: 'power2.out', stagger: { each: 0.05, from: 'end' },
         scrollTrigger: { trigger: '#projects', start: 'top 60%', end: 'top 5%', scrub: 0.4, invalidateOnRefresh: true }
       })
     })
   }, { scope: root, dependencies: [still], revertOnUpdate: true })
 
-  const go = id => {
+  const go: Go = id => {
     setTab(id)
     if (window.matchMedia(WIDE).matches) {
-      const y = document.getElementById(id).getBoundingClientRect().top + window.scrollY
-      if (travel.current.jump(y)) return
+      const y = document.getElementById(id)!.getBoundingClientRect().top + window.scrollY
+      if (travel.current!.jump(y)) return
       hold.current = Date.now() + 1100
-      document.getElementById(id).scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth' })
+      document.getElementById(id)!.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth' })
     } else window.scrollTo(0, 0)
   }
 

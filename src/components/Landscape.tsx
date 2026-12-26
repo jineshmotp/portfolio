@@ -1,6 +1,6 @@
 /* Palakkad at night: the Western Ghats with the gap between them, paddy fields
    and palmyra palms. */
-const Palm = ({ x, y, s = 1, lean = 0 }) => (
+const Palm = ({ x, y, s = 1, lean = 0 }: { x: number; y: number; s?: number; lean?: number }) => (
   <g transform={`translate(${x} ${y}) scale(${s}) rotate(${lean})`} className="palm">
     <path d="M-6 0 Q-3 -90 -4 -190 L4 -190 Q4 -90 7 0 Z" />
     {Array.from({ length: 15 }, (_, i) => {

@@ -1,5 +1,5 @@
 // Title, description and share tags for every address, built from the data files.
-import { profile, delivered } from '../src/data/profile.js'
+import { profile, delivered } from '../src/data/profile.ts'
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 

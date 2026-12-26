@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { Link } from 'wouter'
-import { projects } from '../data/projects.js'
-import { AppLink } from '../components/Launch.jsx'
-import { profile } from '../data/profile.js'
+import { projects } from '../data/projects.ts'
+import { AppLink } from '../components/Launch.tsx'
+import { profile } from '../data/profile.ts'
 
 export default function NotFound() {
   useEffect(() => { document.title = `Page not found, ${profile.name}` }, [])

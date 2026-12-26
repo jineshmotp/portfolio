@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { Route, Switch, useLocation } from 'wouter'
-import { ScrollTrigger } from './lib.js'
-import { bySlug } from './data/projects.js'
-import { LaunchProvider } from './components/Launch.jsx'
-import Home from './pages/Home.jsx'
-import Project from './pages/Project.jsx'
-import NotFound from './pages/NotFound.jsx'
+import { ScrollTrigger } from './lib.ts'
+import { bySlug } from './data/projects.ts'
+import { LaunchProvider } from './components/Launch.tsx'
+import Home from './pages/Home.tsx'
+import Project from './pages/Project.tsx'
+import NotFound from './pages/NotFound.tsx'
 
 export default function App() {
   useEffect(() => {
@@ -26,7 +26,10 @@ export default function App() {
       <Switch>
         <Route path="/" component={Home} />
         <Route path="/apps/:slug">
-          {({ slug }) => (bySlug[slug] ? <Project key={slug} project={bySlug[slug]} /> : <NotFound />)}
+          {({ slug }) => {
+            const project = bySlug[slug]
+            return project ? <Project key={slug} project={project} /> : <NotFound />
+          }}
         </Route>
         <Route component={NotFound} />
       </Switch>

@@ -8,7 +8,10 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-  useState
+  useState,
+  type ComponentPropsWithoutRef,
+  type CSSProperties,
+  type MouseEvent
 } from 'react';
 import {
   motion,
@@ -16,12 +19,60 @@ import {
   MotionConfig,
   animate as animateValue,
   useMotionValue,
-  useReducedMotion
+  useReducedMotion,
+  type AnimatePresenceProps,
+  type TargetAndTransition,
+  type Transition
 } from 'motion/react';
 
 import './RotatingText.css';
 
-function cn(...classes) {
+type Effect = 'slide' | 'flip' | 'blur' | 'scale' | 'drop';
+
+interface Preset {
+  initial: TargetAndTransition;
+  animate: TargetAndTransition;
+  exit: TargetAndTransition;
+  transition: Transition;
+  exitTransition?: Transition;
+}
+
+export interface RotatingTextRef {
+  next: () => void;
+  previous: () => void;
+  jumpTo: (index: number) => void;
+  reset: () => void;
+}
+
+interface RotatingTextProps
+  extends Omit<ComponentPropsWithoutRef<typeof motion.span>, 'children' | 'transition' | 'initial' | 'animate' | 'exit' | 'style'> {
+  texts: string[];
+  transition?: Transition;
+  initial?: TargetAndTransition;
+  animate?: TargetAndTransition;
+  exit?: TargetAndTransition;
+  effect?: Effect;
+  direction?: 'up' | 'down';
+  highlight?: boolean;
+  highlightColor?: string;
+  animatePresenceMode?: AnimatePresenceProps['mode'];
+  animatePresenceInitial?: boolean;
+  rotationInterval?: number;
+  staggerDuration?: number;
+  staggerFrom?: 'first' | 'last' | 'center' | 'random' | number;
+  loop?: boolean;
+  auto?: boolean;
+  pauseOnHover?: boolean;
+  blur?: number;
+  splitBy?: string; // 'characters', 'words', 'lines' or any separator
+  onNext?: (index: number) => void;
+  mainClassName?: string;
+  splitLevelClassName?: string;
+  elementLevelClassName?: string;
+  style?: CSSProperties;
+}
+
+function cn(...classes: (string | false | undefined)[]) {
   return classes.filter(Boolean).join(' ');
 }
 
@@ -30,17 +81,17 @@ const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffec
 const segmenter =
   typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('en', { granularity: 'grapheme' }) : null;
 
-const splitIntoCharacters = text =>
+const splitIntoCharacters = (text: string) =>
   segmenter ? Array.from(segmenter.segment(text), segment => segment.segment) : Array.from(text);
 
-const withFilter = (state, filter) =>
+const withFilter = (state: TargetAndTransition, filter: string): TargetAndTransition =>
   state && typeof state === 'object' && !Array.isArray(state) ? { ...state, filter } : state;
 
-const LAYOUT_SPRING = { type: 'spring', damping: 25, stiffness: 300 };
-const WIDTH_SPRING = { type: 'spring', damping: 34, stiffness: 320 };
-const FLIP_STYLE = { transformOrigin: '50% 50% -0.45em', backfaceVisibility: 'hidden' };
+const LAYOUT_SPRING: Transition = { type: 'spring', damping: 25, stiffness: 300 };
+const WIDTH_SPRING = { type: 'spring' as const, damping: 34, stiffness: 320 };
+const FLIP_STYLE: CSSProperties = { transformOrigin: '50% 50% -0.45em', backfaceVisibility: 'hidden' };
 
-const EFFECTS = {
+const EFFECTS: Record<Effect, (up: boolean) => Preset> = {
   slide: up => ({
     initial: { y: up ? '100%' : '-100%', opacity: 0 },
     animate: { y: 0, opacity: 1 },
@@ -75,9 +126,9 @@ const EFFECTS = {
   })
 };
 
-const readableText = color => {
+const readableText = (color: string) => {
   const value = String(color ?? '').trim();
-  let rgb = null;
+  let rgb: number[] | null = null;
   const hex = value.match(/^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i);
   if (hex) {
     const digits = hex[1].length < 6 ? [...hex[1].slice(0, 3)].map(c => c + c).join('') : hex[1].slice(0, 6);
@@ -94,7 +145,7 @@ const readableText = color => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3 ? '#0b0b0c' : '#ffffff';
 };
 
-const RotatingText = forwardRef((props, ref) => {
+const RotatingText = forwardRef<RotatingTextRef, RotatingTextProps>((props, ref) => {
   const {
     texts,
     transition,
@@ -131,8 +182,8 @@ const RotatingText = forwardRef((props, ref) => {
   const onNextRef = useRef(onNext);
   onNextRef.current = onNext;
 
-  const contentRef = useRef(null);
-  const width = useMotionValue('auto');
+  const contentRef = useRef<HTMLSpanElement>(null);
+  const width = useMotionValue<number | string>('auto');
   const reduceMotion = useReducedMotion();
 
   const lastIndex = Math.max(texts.length - 1, 0);
@@ -172,7 +223,7 @@ const RotatingText = forwardRef((props, ref) => {
     return { total, shuffled };
   }, [elements]);
 
-  const getStaggerDelay = index => {
+  const getStaggerDelay = (index: number) => {
     const { total, shuffled } = order;
     if (staggerFrom === 'first') return index * staggerDuration;
     if (staggerFrom === 'last') return (total - 1 - index) * staggerDuration;
@@ -181,7 +232,7 @@ const RotatingText = forwardRef((props, ref) => {
     return Math.abs(staggerFrom - index) * staggerDuration;
   };
 
-  const goTo = useCallback(index => {
+  const goTo = useCallback((index: number) => {
     if (index === indexRef.current) return;
     indexRef.current = index;
     setCurrentTextIndex(index);
@@ -198,7 +249,7 @@ const RotatingText = forwardRef((props, ref) => {
     goTo(current > 0 ? current - 1 : loop ? lastIndex : current);
   }, [lastIndex, loop, goTo]);
 
-  const jumpTo = useCallback(index => goTo(Math.max(0, Math.min(index, lastIndex))), [lastIndex, goTo]);
+  const jumpTo = useCallback((index: number) => goTo(Math.max(0, Math.min(index, lastIndex))), [lastIndex, goTo]);
 
   const reset = useCallback(() => goTo(0), [goTo]);
 
@@ -227,7 +278,7 @@ const RotatingText = forwardRef((props, ref) => {
       width.set('auto');
       return undefined;
     }
-    let controls = null;
+    let controls: ReturnType<typeof animateValue> | null = null;
     let settled = false;
     const fit = () => {
       const target = content.offsetWidth + 1;
@@ -248,12 +299,12 @@ const RotatingText = forwardRef((props, ref) => {
     };
   }, [highlight, reduceMotion, width]);
 
-  const handleMouseEnter = event => {
+  const handleMouseEnter = (event: MouseEvent<HTMLSpanElement>) => {
     if (pauseOnHover) setHovered(true);
     onMouseEnter?.(event);
   };
 
-  const handleMouseLeave = event => {
+  const handleMouseLeave = (event: MouseEvent<HTMLSpanElement>) => {
     setHovered(false);
     onMouseLeave?.(event);
   };

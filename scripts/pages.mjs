@@ -1,7 +1,7 @@
 // After the build: one real HTML file per address, so shared project links
 // open directly on GitHub Pages or any plain file host and carry their own title and picture.
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
-import { projects } from '../src/data/projects.js'
+import { projects } from '../src/data/projects.ts'
 import { home, project, lost } from './head.mjs'
 
 const html = readFileSync('dist/index.html', 'utf8')

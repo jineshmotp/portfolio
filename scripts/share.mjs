@@ -2,9 +2,9 @@
 // Needs the dev server running and playwright-core with Chrome:
 //   node scripts/share.mjs /path/to/node_modules/playwright-core/index.mjs
 import { mkdirSync } from 'node:fs'
-import { projects } from '../src/data/projects.js'
-import { base, at } from '../src/data/site.js'
-import { profile, delivered } from '../src/data/profile.js'
+import { projects } from '../src/data/projects.ts'
+import { base, at } from '../src/data/site.ts'
+import { profile, delivered } from '../src/data/profile.ts'
 
 const { chromium } = await import(process.argv[2] || 'playwright-core')
 const here = 'http://localhost:5205' + base

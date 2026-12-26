@@ -1,55 +1,66 @@
-import { forwardRef, useImperativeHandle, useRef } from 'react'
-import { AppLink } from './Launch.jsx'
-import Laptop from './Laptop.jsx'
-import { projects } from '../data/projects.js'
-import { at } from '../data/site.js'
-import { gsap, useGSAP, ScrollTrigger } from '../lib.js'
+import { forwardRef, useImperativeHandle, useRef, type ReactNode } from 'react'
+import { AppLink } from './Launch.tsx'
+import Laptop from './Laptop.tsx'
+import { projects } from '../data/projects.ts'
+import { at } from '../data/site.ts'
+import { gsap, useGSAP, ScrollTrigger } from '../lib.ts'
+import type { TabId } from '../types.ts'
+
+export interface TravelHandle { jump: (y: number) => boolean }
+interface TravelProps { still: boolean; onTab: (id: TabId) => void; children: ReactNode }
+
+// Where things sit on the page, measured again on every resize.
+type Places = Record<'v' | 'a' | 'o' | 'k' | 'w' | 'e' | 'c' | 'left' | 'mid' | 'h' | 'r', number>
+// Everything the phone does at one point of the page.
+type Pose = Record<'x' | 'scale' | 'rot' | 'ring' | 'spin' | 'lap' | 'site' | 'skills' | 'work' | 'me', number>
 
 const shown = projects.filter(p => p.phone && p.shots[0])
 const sites = projects.filter(p => !p.phone && p.shots[0])
 const SMALL = 0.62
 const clamp = gsap.utils.clamp(0, 1)
-const part = (y, a, b) => clamp((y - a) / (b - a))
-const soft = t => t * t * (3 - 2 * t)
-const mix = (a, b, t) => a + (b - a) * t
+const part = (y: number, a: number, b: number) => clamp((y - a) / (b - a))
+const soft = (t: number) => t * t * (3 - 2 * t)
+const mix = (a: number, b: number, t: number) => a + (b - a) * t
 
 /* The phone carries the page. It turns once between statements and shows the next
    tab when it comes round, stands in the middle while real app screens circle it,
    turns into a laptop for the websites, comes back as a phone, changes sides for the skills, and lets the portrait step out at the end. */
-const Travel = forwardRef(function Travel({ still, onTab, children }, ref) {
-  const root = useRef(null)
-  const api = useRef({ jump: null })
-  useImperativeHandle(ref, () => ({ jump: (y, tab) => api.current.jump?.(y, tab) ?? false }))
+const Travel = forwardRef<TravelHandle, TravelProps>(function Travel({ still, onTab, children }, ref) {
+  const root = useRef<HTMLDivElement>(null)
+  const api = useRef<{ jump: TravelHandle['jump'] | null }>({ jump: null })
+  useImperativeHandle(ref, () => ({ jump: y => api.current.jump?.(y) ?? false }))
 
   useGSAP(() => {
     if (still) return
     const mm = gsap.matchMedia()
     mm.add('(min-width: 1000px)', () => {
-      const turner = root.current.querySelector('.turner')
-      const side = root.current.querySelector('.side')
-      const cards = [...root.current.querySelectorAll('.ring li')]
-      const track = root.current.querySelector('.lap-track')
-      const title = root.current.querySelector('.web .lap-bar span')
-      const name = root.current.querySelector('.ring-name')
-      const me = root.current.parentElement.querySelector('.me-big')
+      const box = root.current!
+      const find = <E extends HTMLElement>(q: string) => box.querySelector<E>(q)!
+      const turner = find('.turner')
+      const side = find('.side')
+      const cards = [...box.querySelectorAll<HTMLElement>('.ring li')]
+      const track = find('.lap-track')
+      const title = find('.web .lap-bar span')
+      const name = find('.ring-name')
+      const me = box.parentElement!.querySelector('.me-big')
       const now = { y: window.scrollY }
-      let g = {}
-      let pose = {}
-      let jumping = null
+      let g: Places
+      let pose: Pose
+      let jumping: gsap.core.Tween | null = null
       let front = ''
 
       const measure = () => {
-        const top = el => el.getBoundingClientRect().top + window.scrollY
-        const $ = id => top(document.getElementById(id))
-        const hold = root.current.parentElement
-        const says = document.querySelector('.says')
+        const top = (el: Element) => el.getBoundingClientRect().top + window.scrollY
+        const $ = (id: string) => top(document.getElementById(id)!)
+        const hold = box.parentElement!
+        const says = document.querySelector<HTMLElement>('.says')!
         g = {
-          v: innerHeight, a: $('projects'), o: top(document.querySelector('.orbit')), k: $('skills'), w: top(document.querySelector('.orbit')) + 1.25 * innerHeight, e: $('experience'), c: $('contact'),
+          v: innerHeight, a: $('projects'), o: top(document.querySelector('.orbit')!), k: $('skills'), w: top(document.querySelector('.orbit')!) + 1.25 * innerHeight, e: $('experience'), c: $('contact'),
           left: says.offsetLeft - hold.offsetLeft, mid: (says.offsetLeft - hold.offsetLeft) / 2,
-          h: root.current.offsetHeight, r: Math.min(560, document.documentElement.clientWidth * 0.37) / SMALL
+          h: box.offsetHeight, r: Math.min(560, document.documentElement.clientWidth * 0.37) / SMALL
         }
       }
-      const poseAt = y => {
+      const poseAt = (y: number): Pose => {
         const { v, a, o, w, k, e, c, left, mid } = g
         const out = soft(part(y, o - 0.55 * v, o))
         const over = soft(part(y, k - 0.9 * v, k - 0.2 * v))
@@ -73,13 +84,13 @@ const Travel = forwardRef(function Travel({ still, onTab, children }, ref) {
           me: soft(part(y, c - 0.5 * v, c - 0.08 * v))
         }
       }
-      const tabAt = y => ['contact', 'experience', 'skills', 'projects'].find((_, i) => y >= [g.c, g.e, g.k, g.a][i] - 0.55 * g.v) || 'home'
+      const tabAt = (y: number): TabId => (['contact', 'experience', 'skills', 'projects'] as const).find((_, i) => y >= [g.c, g.e, g.k, g.a][i] - 0.55 * g.v) || 'home'
 
-      const draw = p => {
+      const draw = (p: Pose) => {
         pose = p
-        gsap.set(root.current, { x: p.x, scale: p.scale })
+        gsap.set(box, { x: p.x, scale: p.scale })
         gsap.set(turner, { rotationY: p.rot, transformPerspective: p.lap > 0.5 ? 3200 : 1500 })
-        side.style.opacity = part(Math.abs(p.rot), 76, 86)
+        side.style.opacity = String(part(Math.abs(p.rot), 76, 86))
         const w = g.h * 0.29
         let best = -2
         let first = 0
@@ -90,30 +101,30 @@ const Travel = forwardRef(function Travel({ still, onTab, children }, ref) {
           li.style.visibility = p.ring > 0.01 ? 'visible' : 'hidden'
           if (p.ring <= 0.01) return
           li.style.width = `${w}px`
-          li.style.zIndex = z > 0 && p.ring > 0.45 ? 3 : 0
-          li.style.opacity = Math.min(1, p.ring * 1.6)
+          li.style.zIndex = z > 0 && p.ring > 0.45 ? '3' : '0'
+          li.style.opacity = String(Math.min(1, p.ring * 1.6))
           li.style.filter = `brightness(${(0.72 + 0.28 * z).toFixed(3)})`
           li.style.transform = `translate(-50%, -50%) translate(${(Math.sin(t) * g.r * p.ring).toFixed(1)}px, ${(z * g.h * 0.12 * p.ring).toFixed(1)}px) perspective(1200px) rotateY(${(Math.sin(t) * 48).toFixed(1)}deg) scale(${((1 + z * 0.26) * mix(0.35, 1, p.ring)).toFixed(3)})`
         })
-        root.current.classList.toggle('ring-on', p.ring > 0.8)
+        box.classList.toggle('ring-on', p.ring > 0.8)
         const says = Math.max(part(p.ring, 0.75, 1), p.lap > 0.5 ? 1 - part(Math.abs(p.rot), 5, 50) : 0)
         name.style.display = says > 0.01 ? 'block' : 'none'
-        name.style.opacity = says
+        name.style.opacity = String(says)
         // Each website stays a while, then the next one slides in.
         const lap = p.lap > 0.5
         const n = Math.min(sites.length - 1, Math.floor(p.site))
         const slide = n < sites.length - 1 ? n + soft(part(p.site - n, 0.62, 1)) : n
-        root.current.classList.toggle('is-laptop', lap)
+        box.classList.toggle('is-laptop', lap)
         track.style.transform = `translateX(${-slide * 100}%)`
         const at = lap ? sites[Math.round(slide)] : shown[first]
         if (at.slug !== front) {
           front = at.slug
-          name.firstChild.textContent = at.name
-          name.lastChild.textContent = at.line
+          name.firstChild!.textContent = at.name
+          name.lastChild!.textContent = at.line
           title.textContent = lap ? at.name : ''
         }
-        document.getElementById('skills').style.opacity = p.skills
-        document.getElementById('experience').style.opacity = p.work
+        document.getElementById('skills')!.style.opacity = String(p.skills)
+        document.getElementById('experience')!.style.opacity = String(p.work)
         gsap.set(me, { xPercent: mix(62, 0, p.me), scale: mix(0.42, 1, p.me), autoAlpha: part(p.me, 0.02, 0.2) })
       }
       const update = () => {
@@ -141,7 +152,8 @@ const Travel = forwardRef(function Travel({ still, onTab, children }, ref) {
         jumping = gsap.to(t, {
           k: 1, duration: 0.7, ease: 'power3.inOut',
           onUpdate: () => {
-            const p = Object.fromEntries(Object.keys(to).map(n => [n, mix(from[n], to[n], t.k)]))
+            const p = { ...to }
+            for (const n of Object.keys(to) as (keyof Pose)[]) p[n] = mix(from[n], to[n], t.k)
             if (from.lap !== to.lap) p.rot = t.k * 180 - (t.k > 0.5 ? 180 : 0)
             draw(p)
           },
@@ -156,11 +168,11 @@ const Travel = forwardRef(function Travel({ still, onTab, children }, ref) {
         jumping?.kill()
         gsap.killTweensOf(now)
         st.kill()
-        gsap.set([root.current, turner, me], { clearProps: 'all' })
+        gsap.set([box, turner, me], { clearProps: 'all' })
         gsap.killTweensOf('.says')
         gsap.set('.say, .says', { clearProps: 'opacity' })
         cards.forEach(li => li.removeAttribute('style'))
-        root.current?.classList.remove('ring-on', 'is-laptop')
+        box.classList.remove('ring-on', 'is-laptop')
       }
     })
   }, { dependencies: [still], revertOnUpdate: true })

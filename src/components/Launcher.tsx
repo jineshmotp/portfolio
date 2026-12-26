@@ -1,13 +1,15 @@
 import { forwardRef } from 'react'
-import Icon from './Icon.jsx'
-import Landscape from './Landscape.jsx'
-import { AppLink } from './Launch.jsx'
-import { projects } from '../data/projects.js'
-import { profile } from '../data/profile.js'
+import Icon, { type IconName } from './Icon.tsx'
+import Landscape from './Landscape.tsx'
+import { AppLink } from './Launch.tsx'
+import { projects } from '../data/projects.ts'
+import { profile } from '../data/profile.ts'
+
+const dock: [name: string, href: string, icon: IconName][] = [['Call', profile.tel, 'call'], ['WhatsApp', profile.whatsapp, 'chat'], ['Email', `mailto:${profile.email}`, 'mail'], ['Resume', profile.resume, 'down']]
 
 /* The phone's home screen: every project as its real icon, on a Palakkad
    wallpaper, with contact in the dock. */
-const Launcher = forwardRef(function Launcher({ open, onOpen }, ref) {
+const Launcher = forwardRef<HTMLDivElement, { open: boolean; onOpen: () => void }>(function Launcher({ open, onOpen }, ref) {
   return (
     <div className="launcher" ref={ref} inert={!open} data-open={open}>
       <Landscape />
@@ -19,7 +21,7 @@ const Launcher = forwardRef(function Launcher({ open, onOpen }, ref) {
           ))}
         </ul>
         <ul className="dock" aria-label="Contact">
-          {[['Call', profile.tel, 'call'], ['WhatsApp', profile.whatsapp, 'chat'], ['Email', `mailto:${profile.email}`, 'mail'], ['Resume', profile.resume, 'down']].map(([n, href, icon]) => (
+          {dock.map(([n, href, icon]) => (
             <li key={n}><a href={href} aria-label={n} className={`dock-${icon}`}><Icon name={icon} size={26} /></a></li>
           ))}
         </ul>

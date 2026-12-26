@@ -1,12 +1,36 @@
-import { at } from './site.js'
+import { at } from './site.ts'
+import type { Kind, Shot } from '../types.ts'
+
+interface Entry {
+  slug: string
+  name: string
+  label?: string // shorter name under the icon
+  icon?: string // file in img/icons, when it differs from the slug
+  shot?: string
+  kind: Kind
+  group: string
+  color: string
+  tint: string
+  featured?: boolean
+  hidden?: boolean
+  phone?: boolean // a website whose screens are phone screens
+  line: string
+  about: string
+  client?: string
+  status?: string
+  stack: string[]
+  did: string[]
+  shots: Shot[]
+}
+export interface Project extends Entry { icon: string; phone: boolean }
 
 // Facts come from the resume first (public/Jinesh-M-Resume.pdf). The old HTML
 // site fills in what the resume does not say: clients, dates, extra features.
 // To hide a project everywhere (lists, counts, pages), add `hidden: true` to it.
 // s(file, [w, h], [w, h]) lists screens name-1, name-2 with their real sizes.
-const s = (name, ...sizes) => sizes.map(([w, h], i) => ({ src: at(`img/screens/${name}-${i + 1}.webp`), w, h }))
+const s = (name: string, ...sizes: [w: number, h: number][]): Shot[] => sizes.map(([w, h], i) => ({ src: at(`img/screens/${name}-${i + 1}.webp`), w, h }))
 
-const all = [
+const all: Entry[] = [
   {
     slug: 'fitzpa', name: 'Fitzpa', kind: 'app', group: 'Fitness', color: '#3a2fa0', tint: '#e4e1fb', featured: true,
     line: 'Find a gym near you and book it your way.',
@@ -215,7 +239,7 @@ const all = [
   }
 ]
 
-export const projects = all.filter(p => !p.hidden).map(p => ({ ...p, icon: at(`img/icons/${/\./.test(p.icon) ? p.icon : `${p.icon || p.slug}.webp`}`), phone: p.phone || p.kind === 'app' }))
+export const projects: Project[] = all.filter(p => !p.hidden).map(p => ({ ...p, icon: at(`img/icons/${p.icon && /\./.test(p.icon) ? p.icon : `${p.icon || p.slug}.webp`}`), phone: p.phone || p.kind === 'app' }))
 
-export const bySlug = Object.fromEntries(projects.map(p => [p.slug, p]))
+export const bySlug: Partial<Record<string, Project>> = Object.fromEntries(projects.map(p => [p.slug, p]))
 export const featured = projects.filter(p => p.featured)

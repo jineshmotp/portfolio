@@ -1,10 +1,10 @@
 import { useRef } from 'react'
-import { at } from '../data/site.js'
-import { gsap, useGSAP, MOTION_OK, settle } from '../lib.js'
+import { at } from '../data/site.ts'
+import { gsap, useGSAP, MOTION_OK, settle } from '../lib.ts'
 
 /* What the JemsOptical model works out, drawn over the real screen. */
 export default function FaceMeasure() {
-  const root = useRef(null)
+  const root = useRef<HTMLDivElement>(null)
   useGSAP(() => {
     gsap.matchMedia().add(MOTION_OK, () => {
       gsap.set('[pathLength]', { strokeDasharray: 1, strokeDashoffset: 1 })
@@ -17,7 +17,7 @@ export default function FaceMeasure() {
         .to('.m-pd', { strokeDashoffset: 0, duration: 0.5 })
         .to('.t-pd', { opacity: 1, duration: 0.2 })
       const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { settle(tl.play()); io.disconnect() } }, { threshold: 0.6 })
-      io.observe(root.current)
+      io.observe(root.current!)
       return () => io.disconnect()
     })
   }, { scope: root })
